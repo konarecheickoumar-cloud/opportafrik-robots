@@ -66,6 +66,8 @@ async function playlist(auth, nom, videoId) {
 const dossier = process.argv[2];
 if (!dossier) throw new Error("Indiquez le dossier du film (ex. films/25-aicha)");
 const meta = JSON.parse(readFileSync(join(dossier, "youtube.json"), "utf8"));
+// Programmer seulement si l'heure est encore à venir (sinon publier tout de suite).
+const plus = meta.publishAt && Date.parse(meta.publishAt) > Date.now() + 60_000 ? new Date(meta.publishAt).toISOString() : null;
 const fichier = join(dossier, "video.mp4");
 const zone = meta.zone || "ML";
 
@@ -91,7 +93,7 @@ try {
     },
     body: JSON.stringify({
       snippet: { title: String(meta.title).slice(0, 100), description: String(meta.description).slice(0, 4900), tags: meta.tags ?? [], categoryId: meta.categoryId || "1", defaultLanguage: "fr", defaultAudioLanguage: "fr" },
-      status: { privacyStatus: "public", selfDeclaredMadeForKids: false, embeddable: true },
+      status: { privacyStatus: plus ? "private" : "public", ...(plus ? { publishAt: plus } : {}), selfDeclaredMadeForKids: false, embeddable: true },
     }),
   });
   const where = init.headers.get("location");
@@ -101,7 +103,7 @@ try {
   if (!up.ok || !v.id) throw new Error(`Envoi du fichier refusé : ${up.status} ${JSON.stringify(v).slice(0, 300)}`);
   const privacy = v.status?.privacyStatus ?? null;
   await rpc("youtube_log", { p_zone: zone, p_status: "envoyee", p_video_id: v.id, p_privacy: privacy, p_title: meta.title, p_detail: "Film Opportafrik Stories" });
-  console.log(`Film envoyé : https://youtu.be/${v.id} (${privacy})`);
+  console.log(`Film envoyé : https://youtu.be/${v.id} (${privacy}${plus ? `, public le ${plus}` : ""})`);
   if (meta.playlist) console.log(await playlist(auth, meta.playlist, v.id).catch((e) => `Playlist non remplie : ${e.message ?? e}`));
 } catch (e) {
   await rpc("youtube_log", { p_zone: zone, p_status: "erreur", p_video_id: null, p_privacy: null, p_title: meta.title, p_detail: String(e.message ?? e) }).catch(() => {});
