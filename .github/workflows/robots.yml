@@ -5,7 +5,9 @@ on:
   schedule:
     # Toutes les 2 heures, à la 17e minute (heure de Bamako = UTC).
     # Le réveil GitHub saute souvent des passages (dépôt neuf) : on le demande
-    # chaque heure à une minute peu chargée ; le vrai réveil fiable vient de Supabase.
+    # chaque heure à une minute peu chargée ; le vrai réveil fiable vient de Supabase
+    # (wake_robots toutes les 2 h, migration 115). Un passage en trop ne gêne pas :
+    # seules les sources « dues » sont visitées.
     - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
