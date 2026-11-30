@@ -14,9 +14,10 @@ jobs:
       - name: Lighthouse mobile (3 passages par page)
         run: |
           mkdir -p out
+          sleep 60; curl -s https://www.opportafrik.com/mali | grep -c requestIdleCallback || true
           for p in "/" "/mali" "/afrique" "/conseils"; do
             n=$(echo "$p" | tr '/' '_')
-            for i in 1 2 3; do
+            for i in 1 2 3 4 5; do
               lighthouse "https://opportafrik.com$p" --only-categories=performance --form-factor=mobile \
                 --chrome-flags="--headless=new --no-sandbox" --output=json --output-path="out/r${n}_$i.json" --quiet || true
               node -e '
