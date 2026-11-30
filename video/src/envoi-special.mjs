@@ -30,6 +30,30 @@ async function rpc(name, body = {}) {
   return t ? JSON.parse(t) : null;
 }
 
+// Mode suppression : canaux = "supprimer:yt=ID,fb=ID,ig=ID" (retire d'anciennes publications).
+if ((process.argv[3] || "").startsWith("supprimer:")) {
+  const ids = Object.fromEntries(process.argv[3].slice(10).split(",").map((x) => x.split("=")).filter((x) => x[1]));
+  let ko = 0;
+  if (ids.yt) {
+    try {
+      const creds = await rpc("youtube_creds");
+      const tok = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ client_id: creds.client_id, client_secret: creds.client_secret, grant_type: "refresh_token", refresh_token: creds.refresh }) }).then((r) => r.json());
+      const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?id=${ids.yt}`, { method: "DELETE", headers: { Authorization: `Bearer ${tok.access_token}` } });
+      console.log(`YouTube ${ids.yt} : ${r.status === 204 ? "supprimée" : `refus ${r.status} ${(await r.text()).slice(0, 200)}`}`); if (r.status !== 204) ko++;
+    } catch (e) { console.log(`YouTube : ${e.message ?? e}`); ko++; }
+  }
+  const creds = (ids.fb || ids.ig) ? await rpc("meta_reels_creds").catch(() => null) : null;
+  for (const [k, canal] of [["fb", "facebook"], ["ig", "instagram"]]) {
+    if (!ids[k]) continue;
+    const acc = creds?.[canal];
+    if (!acc?.token) { console.log(`${canal} : pas branché`); ko++; continue; }
+    const r = await fetch(`https://graph.facebook.com/v21.0/${ids[k]}?access_token=${encodeURIComponent(acc.token)}`, { method: "DELETE" });
+    const j = await r.json().catch(() => ({}));
+    console.log(`${canal} ${ids[k]} : ${r.ok && j.success !== false ? "supprimée" : `refus ${r.status} ${JSON.stringify(j).slice(0, 200)}`}`); if (!r.ok || j.success === false) ko++;
+  }
+  process.exit(ko ? 1 : 0);
+}
 const dossier = process.argv[2];
 if (!dossier) throw new Error("Indiquez le dossier (ex. films/27-formations)");
 const voulus = new Set((process.argv[3] || "youtube,facebook,instagram,tiktok").split(",").map((s) => s.trim()).filter(Boolean));
