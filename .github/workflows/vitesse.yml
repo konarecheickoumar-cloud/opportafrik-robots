@@ -14,7 +14,7 @@ jobs:
       - name: Lighthouse mobile (3 passages par page)
         run: |
           mkdir -p out
-          sleep 60; curl -s https://www.opportafrik.com/mali | grep -c requestIdleCallback || true
+          sleep 60; curl -s https://www.opportafrik.com/mali | grep -c "gtag/js?id" || true
           for p in "/" "/mali" "/afrique" "/conseils"; do
             n=$(echo "$p" | tr '/' '_')
             for i in 1 2 3 4 5; do
