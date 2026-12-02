@@ -14,5 +14,8 @@ for d in sys.argv[1:]:
     for rb in ["posts","job-listings","jobs","job_listing"]:
         p=j(b+rb+"?per_page=5&_fields=date_gmt,title,link")
         if isinstance(p,list) and p:
-            print(f" {rb}:"); [print("   ",x.get("date_gmt"),html.unescape(x["title"]["rendered"])[:90],"|",x["link"][:80]) for x in p]
+            print(f" {rb}:")
+            for x in p:
+                try: print("   ",x.get("date_gmt"),html.unescape(x["title"]["rendered"])[:90],"|",x["link"][:80])
+                except Exception: print("   ?",str(x)[:120])
     time.sleep(2)
