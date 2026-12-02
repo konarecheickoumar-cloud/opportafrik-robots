@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: python3 diag/probe.py opportunitydesk.org afterschoolafrica.com www.youthop.com opportunitiescorners.com www.scholarshipregion.com novojob.com www.africawork.com agenceemploijeunes.ci www.rmo-jobcenter.com www.emploisenegal.com www.anpe.bf www.emploiburkina.com www.emploibenin.com www.anpe.bj www.anpetogo.tg www.emploidakar.com www.educarriere.ci www.careersinafrica.com www.jobafrique.net www.concours-fonction-publique.ci www.fonction-publique.gov.bf www.lefaso.net www.maliweb.net www.emploi.ci www.optioncarriere.ci www.afriquecarrieres.com www.concoursn.com www.recrutement.ml www.jobsmali.com www.emploi-mali.com www.gnjob.com www.guineejobs.com www.nigeremploi.com www.beninjobs.com www.togojobs.net www.marchespublics.ci www.dgmp.bf www.armp.sn www.marchespublics.sn www.ted-bj.com
+      - run: python3 diag/wp.py opportunitydesk.org afterschoolafrica.com www.youthop.com opportunitiescorners.com www.scholarshipregion.com www.emploidakar.com www.concoursn.com www.guineejobs.com www.beninjobs.com www.rmo-jobcenter.com
