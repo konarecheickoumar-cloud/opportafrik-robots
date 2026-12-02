@@ -126,6 +126,14 @@ const TRIAL_SOURCES: Source[] = [
   t("JAO Guinée (emplois)", 'GN', 'https://www.jaoguinee.com/category/offres-d-emplois/', 'https://www.jaoguinee.com/wp-json/wp/v2/posts?categories=2', 'api', 240, 'emploi'),
   t("JAO Guinée (appels d'offres)", 'GN', 'https://www.jaoguinee.com/category/appels-d-offres/', 'https://www.jaoguinee.com/wp-json/wp/v2/posts?categories=3', 'api', 240, 'appel-offres'),
   t("BCEAO (appels d'offres)", null, 'https://www.bceao.int/fr/appels-offres/appels-offres-marches-publics-achats', 'https://www.bceao.int/fr/appels-offres/appels-offres-marches-publics-achats', 'html', 720, 'appel-offres'),
+  // Décembre 2026 : Concoursn (catégories par pays, API WordPress) et Opportunity Desk (migration 116).
+  ...([['ML','27978','Mali'],['CI','11462',"Côte d'Ivoire"],['BF','11466','Burkina Faso'],['GN','11470,11754','Guinée'],['NE','11465','Niger'],['TG','11706','Togo'],['BJ','11464','Bénin']] as const)
+    .map(([cc, cat, name]) => t(`Concoursn ${name}`, cc, `https://www.concoursn.com/?cat=${cat}`, `https://www.concoursn.com/wp-json/wp/v2/posts?categories=${cat}`, 'api', 240, null)),
+  t('Concoursn Sénégal (emplois)', 'SN', 'https://www.concoursn.com/?cat=48', 'https://www.concoursn.com/wp-json/wp/v2/posts?categories=48,11020', 'api', 120, 'emploi'),
+  t('Concoursn Sénégal (stages)', 'SN', 'https://www.concoursn.com/?cat=62', 'https://www.concoursn.com/wp-json/wp/v2/posts?categories=62', 'api', 240, 'stage'),
+  t('Concoursn Sénégal (concours)', 'SN', 'https://www.concoursn.com/?cat=836', 'https://www.concoursn.com/wp-json/wp/v2/posts?categories=836,1,57,58,59', 'api', 240, 'concours'),
+  t('Concoursn (bourses pour Africains)', null, 'https://www.concoursn.com/?cat=47', 'https://www.concoursn.com/wp-json/wp/v2/posts?categories=47,1061', 'api', 360, 'bourse'),
+  t('Opportunity Desk (Afrique)', null, 'https://opportunitydesk.org/category/africa/', 'https://opportunitydesk.org/wp-json/wp/v2/posts?categories=21738', 'api', 360, null),
 ];
 
 function collectorFor(s: Source): Collector {
