@@ -46,12 +46,14 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
+          [ -f essai-lancer.txt ] || { echo "Fichier de lancement retiré : rien à faire."; echo FIN=1 >> "$GITHUB_ENV"; exit 0; }
           PAYS="$(tr -d ' \n' < essai-lancer.txt)"; export PAYS
           rm -rf ../essais && mkdir -p ../essais
           node src/images-donnees.mjs ../essais/donnees
           node src/video-images.mjs ../essais/donnees voix ../essais/video.mp4
           rm -rf ../essais/tmp-video-images
       - name: Ranger l'essai sur la branche
+        if: env.FIN != '1'
         run: |
           git config user.name "opportafrik-robot"; git config user.email "robot@opportafrik.com"
           cd .. && git add essais && git commit -qm "Essai vidéo du jour (Flash info)" && git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q

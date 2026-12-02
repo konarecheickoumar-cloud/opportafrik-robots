@@ -45,6 +45,7 @@ jobs:
           NV: ${{ inputs.variantes }}
           CLES: ${{ inputs.cles }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ ! -f banque-lancer.txt ]; then echo "Fichier de lancement retiré : rien à faire."; exit 0; fi
           if [ -z "$NV" ] && [ -f banque-lancer.txt ]; then read NV CLES < banque-lancer.txt; fi
           NV=${NV:-3}
           git config user.name "opportafrik-robot"; git config user.email "robot@opportafrik.com"
