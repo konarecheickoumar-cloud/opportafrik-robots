@@ -1,0 +1,74 @@
+{
+  "pays": {
+    "nom": "Mali",
+    "code": "ML",
+    "slug": "mali"
+  },
+  "total": 347,
+  "offres": [
+    {
+      "id": "d064f2f8-b6dd-4309-b657-315a19de3997",
+      "title": "Suncom Mali recrute technico commercial (H/F)",
+      "organisation": "SUNCOM MALI",
+      "ville": "Bamako",
+      "categorie": "emploi",
+      "contrat": "non_precise",
+      "limite": "2026-12-15T23:59:00+00:00",
+      "slug": "suncom-mali-recrute-technico-commercial-h-f-bamako-suncom-mali-be0f25",
+      "niveau": "moyen",
+      "resume": "SUNCOM MALI recrute pour le poste « Technico commercial (H/F) » à Bamako. Les candidatures sont ouvertes jusqu'au 15 décembre 2026.",
+      "logo": null,
+      "photo": {
+        "fichier": "photo-0.jpg",
+        "source": "pollinations",
+        "prompt": "professional photograph of one African woman aged about 30, sales representative in a bright modern shop, looking at the camera with a warm natural smile, wearing smart professional clothes, West Africa, soft daylight, sharp focus on the face, detailed natural skin, 85mm lens, shallow depth of field, high resolution, realistic, vibrant colors, no text, no logo, no watermark"
+      }
+    },
+    {
+      "id": "19fb753a-c7a1-4cc6-86af-d62786fdf2fd",
+      "title": "Workin Africa recrute 17 postes (H/F)",
+      "organisation": "WORKIN AFRICA",
+      "ville": "Kati",
+      "categorie": "emploi",
+      "contrat": "non_precise",
+      "limite": "2026-12-12T23:59:00+00:00",
+      "slug": "workin-africa-recrute-17-postes-h-f-kati-workin-africa-f129d9",
+      "niveau": "confirme",
+      "resume": "WORKIN AFRICA recrute pour le poste « 17 postes (H/F) » à Kati. Les candidatures sont ouvertes jusqu'au 12 décembre 2026.",
+      "logo": null,
+      "photo": {
+        "fichier": "photo-1.jpg",
+        "source": "pollinations",
+        "prompt": "professional photograph of one African man aged about 30, human resources officer in a bright meeting room holding a folder, looking at the camera with a warm natural smile, wearing smart professional clothes, West Africa, soft daylight, sharp focus on the face, detailed natural skin, 85mm lens, shallow depth of field, high resolution, realistic, vibrant colors, no text, no logo, no watermark"
+      }
+    },
+    {
+      "id": "5442c222-2073-4cd0-972c-7703d09f23a2",
+      "title": "HI Events recrute stagiaire community manager (H/F)",
+      "organisation": "HI EVENTS",
+      "ville": "Bamako",
+      "categorie": "stage",
+      "contrat": "stage",
+      "limite": "2026-12-05T23:59:00+00:00",
+      "slug": "hi-events-recrute-stagiaire-community-manager-h-f-bamako-hi-events-314a50",
+      "niveau": "debutant",
+      "resume": "HI EVENTS recrute pour le poste « Stagiaire community manager (H/F) » à Bamako. Il s'agit d'un stage. Les candidatures sont ouvertes jusqu'au 5 décembre 2026.",
+      "logo": null,
+      "photo": {
+        "fichier": "photo-2.jpg",
+        "source": "pollinations",
+        "prompt": "professional photograph of one African woman aged about 30, communication officer holding a smartphone in a bright creative office, looking at the camera with a warm natural smile, wearing smart professional clothes, West Africa, soft daylight, sharp focus on the face, detailed natural skin, 85mm lens, shallow depth of field, high resolution, realistic, vibrant colors, no text, no logo, no watermark"
+      }
+    }
+  ],
+  "parPays": {
+    "ML": 389,
+    "CI": 970,
+    "SN": 839,
+    "BF": 253,
+    "GN": 561,
+    "NE": 164,
+    "TG": 328,
+    "BJ": 230
+  }
+}
