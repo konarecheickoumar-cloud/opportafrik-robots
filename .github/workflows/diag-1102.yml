@@ -1,0 +1,17 @@
+name: diag-1102 (temporaire)
+on:
+  push:
+    branches: [claude/project-thread-w864kk]
+    paths: [.github/workflows/diag-1102.yml]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          S=https://www.opportafrik.com
+          t() { curl -s -D /tmp/h -o /tmp/b -w "%{http_code} %{time_total}s" -H "$2" "$S$1"; echo -n " $(grep -o 'Error 1102\|exceeded resource' /tmp/b | head -1) $(grep -i 'x-oa-cache\|cf-cache-status\|x-nextjs-cache' /tmp/h | tr -d '\r' | tr '\n' ' ')"; echo " <- $1"; }
+          for i in $(seq 1 8); do
+            t "/page-inexistante-$RANDOM$i" "x"
+            t "/admin" "x-oa-direct: 1"
+            t "/mali/offre/zz-inexistante-$RANDOM" "x"
+          done
