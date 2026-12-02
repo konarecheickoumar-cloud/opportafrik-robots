@@ -154,6 +154,7 @@ function pilule(ctx, txt, y, px, bg, fg, lt, a, eclair = false) {
   if (lt < a) return;
   const p = back((lt - a) / 0.35);
   ctx.save(); ctx.globalAlpha = clamp(p); ctx.font = font("Black", px);
+  while (ctx.measureText(txt).width + px * 2.1 > W - 50 && px > 24) { px -= 2; ctx.font = font("Black", px); }
   const ew = eclair ? px * 0.95 : 0, tw = ctx.measureText(txt).width + px * 1.1 + ew, h = px * 1.55;
   ctx.translate(W / 2, y); ctx.scale(p, p); ctx.fillStyle = bg; rond(ctx, -tw / 2, -h / 2, tw, h, h / 2); ctx.fill();
   if (eclair) { // petit éclair jaune (les émojis ne s'affichent pas ici)
@@ -228,7 +229,7 @@ function sousTitres(ctx, mots, t) {
 
 // ---------------------------------------------------------------- scènes
 function sceneFlash(ctx, t, d, S) {
-  pilule(ctx, "FLASH INFO", 360, 56, C.rose, "#fff", t, 0.05, true);
+  pilule(ctx, S.titre, 360, 50, C.rose, "#fff", t, 0.05, true);
   glitch(ctx, S.total.toLocaleString("fr-FR").replace(/ | /g, " "), 720, 300, t, 0.1);
   claque(ctx, "OFFRES OUVERTES", 900, 118, "#fff", t, 0.5);
   pilule(ctx, S.prepMaj, 1040, 56, C.capri, C.navy, t, 0.9);
@@ -391,9 +392,9 @@ const TICKER = `●  EN CE MOMENT SUR OPPORTAFRIK  ●  ${nb(totalTous)} offres 
   Object.entries(parPays).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${NOMS[c] ?? c} : ${nb(n)}`).join("  ●  ") + "  ";
 const ordinal = ["", "Ensuite, ", "Et enfin, "];
 const scenes = [
-  { draw: sceneFlash, S: { total: data.total, prepMaj: `${prep.toUpperCase()} · EN CE MOMENT` },
-    dit: `Flash info ! ${Prep}, ${nb(data.total)} offres sont ouvertes, en ce moment.`,
-    ecrit: `Flash info ! ${Prep}, ${nb(data.total)} offres sont ouvertes, en ce moment.` },
+  { draw: sceneFlash, S: { total: data.total, titre: `LES RECRUTEMENTS EN COURS ${prep.toUpperCase()}`, prepMaj: "EN CE MOMENT" },
+    dit: `Les recrutements en cours ${prep} ! ${nb(data.total)} offres sont ouvertes, en ce moment.`,
+    ecrit: `Les recrutements en cours ${prep} ! ${nb(data.total)} offres sont ouvertes, en ce moment.` },
   { draw: sceneAccroche, S: { ville, photos, n: offres.length },
     dit: `${ville === data.pays.nom ? Prep : ville} : regarde vite ces offres qui viennent de tomber !`,
     ecrit: `${ville === data.pays.nom ? prep.replace(/^au /, "Au ").replace(/^en /, "En ") : ville} : regarde vite ces offres qui viennent de tomber !` },
@@ -488,6 +489,6 @@ for (let f = 0; f < N; f++) {
 }
 ff.stdin.end();
 await new Promise((r) => ff.on("close", r));
-const legende = `⚡ Flash info : ${nb(data.total)} offres ouvertes ${prep} en ce moment.\n📍 ${ville} : ${offres.length} offres qui viennent de tomber 👇\n${offres.map((o) => `• ${o.titreNet}${o.organisation ? ` (${o.organisation})` : ""}`).join("\n")}\n\n+${data.total} offres ouvertes ${prep}, gratuites, sur opportafrik.com (lien dans la bio). Envoie à un ami qui cherche 📲\n\n#emploi${data.pays.slug?.replace(/-/g, "") ?? ""} #${data.pays.slug?.replace(/-/g, "") ?? "afrique"}tiktok #recrutement${ville !== data.pays.nom ? ` #${ville.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}` : ""} #opportafrik`;
+const legende = `📢 Les recrutements en cours ${prep} : ${nb(data.total)} offres ouvertes en ce moment.\n📍 ${ville} : ${offres.length} offres qui viennent de tomber 👇\n${offres.map((o) => `• ${o.titreNet}${o.organisation ? ` (${o.organisation})` : ""}`).join("\n")}\n\n+${data.total} offres ouvertes ${prep}, gratuites, sur opportafrik.com (lien dans la bio). Envoie à un ami qui cherche 📲\n\n#emploi${data.pays.slug?.replace(/-/g, "") ?? ""} #${data.pays.slug?.replace(/-/g, "") ?? "afrique"}tiktok #recrutement${ville !== data.pays.nom ? ` #${ville.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}` : ""} #opportafrik`;
 writeFileSync(SORTIE.replace(/\.mp4$/, "-legende.txt"), legende);
 console.log(`\nVidéo prête : ${SORTIE}\n\n${legende}`);
