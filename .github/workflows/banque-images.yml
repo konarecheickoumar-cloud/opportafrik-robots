@@ -1,0 +1,49 @@
+name: Banque d'images des métiers
+
+# Lancé à la main (ou par Claude) : fabrique les images d'illustration des
+# métiers pour la vidéo du jour et les range dans video/banque/ sur la branche
+# choisie. Elles sont ensuite triées à l'œil avant d'être utilisées.
+on:
+  workflow_dispatch:
+    inputs:
+      variantes:
+        description: "Nombre d'images par métier et par genre"
+        default: "3"
+      cles:
+        description: "Facultatif : seulement ces métiers (ex. sante,rh)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: banque-images
+  cancel-in-progress: false
+
+jobs:
+  banque:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: video
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - run: npm ci
+      - name: Modèles disponibles chez le générateur
+        run: curl -s -m 30 https://image.pollinations.ai/models | head -c 1500 || true
+      - name: Fabriquer les images (rangées au fur et à mesure)
+        env:
+          NV: ${{ inputs.variantes }}
+          CLES: ${{ inputs.cles }}
+        run: |
+          git config user.name "opportafrik-robot"; git config user.email "robot@opportafrik.com"
+          ( while sleep 600; do git add banque && git commit -qm "Banque d'images : suite" && git push -q || true; done ) &
+          node src/banque-images.mjs banque "$NV" "$CLES"
+          kill %1 || true
+          git add banque && git commit -qm "Banque d'images des métiers" && git pull -q --rebase && git push -q || echo "rien de neuf"
