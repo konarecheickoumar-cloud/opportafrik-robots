@@ -21,3 +21,4 @@ console.log('\n=== social_posts');for(const s of sp)console.log(s.created_at.sli
 const yt=await all('youtube_videos?select=*&order=created_at.desc');console.log('\n=== youtube',JSON.stringify(yt.slice(0,6)).slice(0,1500));
 const ps=await all('push_state?select=*');console.log('\n=== push_state',JSON.stringify(ps).slice(0,600));
 const ea=await all('email_sends?select=created_at,status&created_at=gte.2026-11-28');const em={};for(const e of ea){const k=e.created_at.slice(0,10)+' '+(e.status||'');em[k]=(em[k]||0)+1}console.log('\n=== email_sends',JSON.stringify(em));
+// relance
