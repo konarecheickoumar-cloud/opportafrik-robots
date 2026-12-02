@@ -3,8 +3,9 @@ name: Vidéo TikTok du jour
 # Lancé chaque matin à 9 h par le réveil Supabase (wake_tiktok, migration 115 :
 # il vise ce dépôt public depuis le 28/11/2026), ou à la main (« Run workflow »).
 # Pas de réveil GitHub ici : il ferait une 2e vidéo le même jour.
-# Fabrique la vidéo « avec images » (3 vraies offres du pays du jour, niveaux
-# mélangés, une image par métier ; MODELE=styles pour les 4 anciens styles),
+# Fabrique la vidéo du jour au style « Flash info » (voix Piper siwis + chanson
+# du propriétaire ; 3 vraies offres du pays du jour, niveaux mélangés, une image
+# par métier tirée de video/banque/ ; MODELE=styles pour les 4 anciens styles),
 # puis l'envoie en BROUILLON dans l'appli TikTok du compte branché.
 # Elle part aussi en Short YouTube et en Reel Facebook + Instagram.
 on:
@@ -45,7 +46,8 @@ jobs:
       - run: npm ci
       - name: ffmpeg
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-      # Voix off : Kokoro, voix féminine française « ff_siwis » (gratuite, sans compte).
+      # Voix off : Piper « fr_FR-siwis-medium », vitesse 1,0 (gratuite, sans compte) :
+      # la voix de la vidéo « Flash info », choisie le 02/12/2026 pour toutes les vidéos.
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -57,12 +59,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: video/voix
-          key: kokoro-v1.0
+          key: piper-fr_FR-siwis-medium
       - if: steps.voix.outputs.cache-hit != 'true'
         run: |
-          mkdir -p voix
-          curl -sSfL -o voix/kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
-          curl -sSfL -o voix/voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          curl -sSfL -o siwis.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-fr_FR-siwis-medium.tar.bz2
+          tar xjf siwis.tar.bz2 && mkdir -p voix
+          mv vits-piper-fr_FR-siwis-medium/fr_FR-siwis-medium.onnx vits-piper-fr_FR-siwis-medium/fr_FR-siwis-medium.onnx.json voix/
+          rm -rf siwis.tar.bz2 vits-piper-fr_FR-siwis-medium
       - name: Fabriquer (et envoyer) la vidéo
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
