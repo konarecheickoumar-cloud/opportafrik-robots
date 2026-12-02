@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: python3 diag/wp.py www.youthop.com opportunitiescorners.com www.scholarshipregion.com www.emploidakar.com www.concoursn.com www.guineejobs.com www.beninjobs.com www.rmo-jobcenter.com
+      - run: bash diag/r.sh
