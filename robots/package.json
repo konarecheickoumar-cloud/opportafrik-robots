@@ -10,7 +10,8 @@
     "verifier": "tsc --noEmit",
     "indexnow": "tsx src/indexnow.ts",
     "push": "tsx src/push.ts",
-    "liens": "tsx src/liens.ts"
+    "liens": "tsx src/liens.ts",
+    "google": "tsx src/google-indexing.ts"
   },
   "engines": {
     "node": ">=20"
