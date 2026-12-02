@@ -55,6 +55,11 @@ jobs:
       - name: Prévenir Bing des nouvelles offres (IndexNow)
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.essai) }}
         run: npm run indexnow
+      - name: Prévenir Google des nouvelles offres (API d'indexation)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.essai) }}
+        env:
+          GOOGLE_INDEXING_KEY: ${{ secrets.GOOGLE_INDEXING_KEY }}
+        run: npm run google
       - name: Notifications sur les téléphones abonnés
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.essai) }}
         run: npm run push
