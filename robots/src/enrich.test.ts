@@ -117,6 +117,10 @@ test('adresse Supabase retrouvée depuis l’adresse de connexion', async () => 
 test('employeur lu dans le titre « X recrute … »', () => {
   assert.equal(orgFromTitle('Sanova recrute un comptable'), 'Sanova');
   assert.equal(orgFromTitle('CBI Mali recrute un Chargé de Projets (H/F)'), 'CBI Mali');
+  assert.equal(orgFromTitle('Recrutement Air Sénégal : Instructeurs Boeing 737 NG (Session 2026)'), 'Air Sénégal');
+  assert.equal(orgFromTitle("Recrutement d'ICS Indorama : Responsable Achats (Dakar – Session 2026)"), 'ICS Indorama');
+  assert.equal(orgFromTitle('NRC Burkina recruits 01 WASH Project Manager'), 'NRC Burkina');
+  assert.equal(orgFromTitle('Recrutement : 3 chauffeurs à Dakar'), undefined);
   assert.equal(orgFromTitle("Avis de recrutement : Orange Mali recrute des stagiaires"), 'Orange Mali');
   assert.equal(orgFromTitle('Wave is hiring a Field Agent'), 'Wave');
   assert.equal(orgFromTitle('Une ONG internationale recrute un chauffeur'), undefined, 'employeur anonyme');

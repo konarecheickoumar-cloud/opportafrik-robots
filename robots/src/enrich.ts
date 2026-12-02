@@ -16,7 +16,9 @@ export const webUrl = (v?: unknown): string | undefined =>
 // ---------------------------------------------------------------------
 const VAGUE_ORG = /^(une?|des|nous|on|il|elle|cette|notre|votre|cabinet|entreprise|societe|structure|organisation|ong|client|importante?|grande?|groupe|projet|recrutement|avis|offre|urgent)\b/;
 export function orgFromTitle(title: string): string | undefined {
-  const m = title.match(/^(?:[^:]{0,40}:\s*)?(.{2,60}?)\s+(?:recrute(?:nt)?|is hiring|is recruiting)\b/i);
+  // « Recrutement Air Sénégal : Instructeurs… » (Concoursn) : l'employeur suit « Recrutement ».
+  const m = title.match(/^(?:[^:]{0,40}:\s*)?(.{2,60}?)\s+(?:recrute(?:nt)?|is hiring|is recruiting|recruits)\b/i)
+    ?? title.match(/^recrutement\s+(?:chez\s+|de\s+(?:la\s+|l['’]\s*)?|du\s+|des\s+|d['’]\s*)?(.{2,60}?)\s*:\s*\S/i);
   const org = m?.[1].replace(/^[«"'\s]+|[»"'\s,:–-]+$/g, '').trim();
   if (!org || org.split(/\s+/).length > 6 || VAGUE_ORG.test(norm(org)) || /\d{3,}/.test(org)) return undefined;
   return org;
