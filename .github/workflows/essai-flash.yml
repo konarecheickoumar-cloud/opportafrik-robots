@@ -50,6 +50,7 @@ jobs:
           rm -rf ../essais && mkdir -p ../essais
           node src/images-donnees.mjs ../essais/donnees
           node src/video-images.mjs ../essais/donnees voix ../essais/video.mp4
+          rm -rf ../essais/tmp-video-images
       - name: Ranger l'essai sur la branche
         run: |
           git config user.name "opportafrik-robot"; git config user.email "robot@opportafrik.com"
