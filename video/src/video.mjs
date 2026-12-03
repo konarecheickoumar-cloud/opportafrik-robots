@@ -755,7 +755,12 @@ async function main() {
   // modèle images, on retombe automatiquement sur les anciens styles.
   if (!EXEMPLE && process.env.MODELE !== "styles") {
     try { return await modeleImages(); }
-    catch (e) { console.log(`Modèle avec images en panne (${e.message ?? e}) : anciens styles.`); rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true }); }
+    catch (e) {
+      // Une erreur pendant l'ENVOI (ex. Facebook en panne) ne doit pas refaire
+      // une 2e vidéo : elle serait publiée en double ailleurs (incident du 03/12).
+      if (e?.pendantEnvoi) throw e;
+      console.log(`Modèle avec images en panne (${e.message ?? e}) : anciens styles.`); rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+    }
   }
   const data = EXEMPLE ? exemple() : await rpc("tiktok_video_data", { p_zone: process.env.PAYS || null });
   const zone = data.pays.code;
@@ -801,7 +806,8 @@ async function modeleImages() {
   writeFileSync(join(OUT, "legende.txt"), caption);
   console.log(`Vidéo prête (modèle avec images) : ${fichier} (${(statSync(fichier).size / 1e6).toFixed(1)} Mo)`);
   data.offres = data.offres.map((o) => ({ ...o, organisation: orgNet(o.organisation), title: titreNet(o.title, o.organisation) }));
-  return envoyer(data, fichier, caption);
+  try { return await envoyer(data, fichier, caption); }
+  catch (e) { const err = e instanceof Error ? e : new Error(String(e)); err.pendantEnvoi = true; throw err; }
 }
 
 async function envoyer(data, fichier, caption) {
