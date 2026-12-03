@@ -1,7 +1,10 @@
-// Vidéo du jour « avec images » (essai) : 3 vraies offres, chacune avec une
-// image du métier, le logo du recruteur, le lieu, le contrat et les jours
-// restants ; sous-titres mot à mot ; voix Kokoro ff_siwis 0,95.
-// Animation image par image (30 i/s), 1080 x 1920.
+// Vidéo du jour au style « Flash info » (modèle choisi par le propriétaire le
+// 02/12/2026 : sa meilleure vidéo, « Flash info : 3 395 offres ouvertes ») :
+// bandeau EN DIRECT · OPPORTAFRIK INFO, gros chiffre, bandeau défilant « À LA
+// UNE » avec les chiffres par pays, sous-titres mot à mot surlignés, voix
+// Piper siwis (src/voix.py) et SA chanson (musique/chanson-flash-info.m4a),
+// baissée sous la voix. Puis 3 vraies offres avec image du métier, logo,
+// lieu, contrat et jours restants. Animation image par image (30 i/s), 1080 x 1920.
 //
 //   node src/video-images.mjs <dossier_donnees> <dossier_voix> <sortie.mp4>
 // <dossier_donnees> contient offres.json (+ photo-i.jpg, logo-i.*) fabriqué
@@ -83,16 +86,83 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const back = (x) => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
+const rnd = (k) => { const x = Math.sin(k * 999.13) * 43758.5453; return x - Math.floor(x); };
 function fond(ctx, t) {
-  const g = ctx.createLinearGradient(0, 0, W * 0.3, H);
-  g.addColorStop(0, "#0E3A63"); g.addColorStop(0.5, C.navy2); g.addColorStop(1, "#1A1240");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const blob = (x, y, r, col) => { const b = ctx.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, col); b.addColorStop(1, "rgba(15,45,74,0)"); ctx.fillStyle = b; ctx.fillRect(0, 0, W, H); };
-  blob(150 + 60 * Math.sin(t / 3), 300, 800, "rgba(0,191,255,0.38)");
-  blob(950 - 60 * Math.sin(t / 4), 1650, 850, "rgba(218,24,132,0.40)");
-  // petits points
-  ctx.fillStyle = "rgba(255,255,255,0.05)";
-  for (let i = 0; i < 12; i++) for (let j = 0; j < 22; j++) { ctx.beginPath(); ctx.arc(60 + i * 90, 60 + j * 90 + (t * 8) % 90, 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#081d33"; ctx.fillRect(0, 0, W, H);
+  const blob = (x, y, r, col) => { const b = ctx.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, col); b.addColorStop(1, "rgba(8,29,51,0)"); ctx.fillStyle = b; ctx.fillRect(0, 0, W, H); };
+  blob(540 + 320 * Math.sin(t * 0.5), 560 + 220 * Math.cos(t * 0.4), 760, "rgba(0,191,255,0.30)");
+  blob(540 - 340 * Math.sin(t * 0.45), 1450 + 180 * Math.sin(t * 0.7), 820, "rgba(218,24,132,0.30)");
+  // sol quadrillé en perspective qui défile
+  ctx.save(); ctx.strokeStyle = "rgba(0,191,255,0.22)"; ctx.lineWidth = 3;
+  const hz = 1180, vx = W / 2;
+  for (let k = -12; k <= 12; k++) { ctx.beginPath(); ctx.moveTo(vx + k * 18, hz); ctx.lineTo(vx + k * 260, H); ctx.stroke(); }
+  const off = (t * 0.9) % 1;
+  for (let k = 0; k < 12; k++) { const z = (k + off) / 12; const y = hz + (H - hz) * z * z; ctx.globalAlpha = z; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.restore();
+  // particules lumineuses
+  for (let k = 0; k < 26; k++) {
+    const x = rnd(k) * W, y = ((rnd(k + 50) * 2200 - (t * (30 + rnd(k + 9) * 60)) % 2200) + 2200) % 2200 - 140, r = 3 + rnd(k + 3) * 9;
+    ctx.globalAlpha = 0.15 + rnd(k + 7) * 0.35; ctx.fillStyle = k % 3 ? C.capri : C.rose;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+// Bandeaux de chaîne d'info : EN DIRECT en haut, « À LA UNE » défilant en bas.
+function hud(ctx, t, ticker, icone) {
+  ctx.save();
+  ctx.font = font("Black", 32); const lab = "EN DIRECT"; const lw = ctx.measureText(lab).width;
+  ctx.fillStyle = C.rose; rond(ctx, 52, 70, lw + 90, 66, 33); ctx.fill();
+  ctx.globalAlpha = Math.floor(t * 2) % 2 ? 1 : 0.3; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(52 + 36, 103, 10, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = "#fff"; ctx.fillText(lab, 52 + 60, 115);
+  ctx.font = font("ExtraBold", 32); let x = 52 + lw + 110;
+  ctx.fillText("OPPORTAFRIK", x, 115); x += ctx.measureText("OPPORTAFRIK ").width; ctx.fillStyle = C.capri; ctx.fillText("INFO", x, 115);
+  if (icone) { ctx.save(); rond(ctx, W - 52 - 82, 62, 82, 82, 20); ctx.clip(); ctx.drawImage(icone, W - 52 - 82, 62, 82, 82); ctx.restore(); }
+  // bandeau défilant
+  const y = H - 120 - 84;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, y, W, 84);
+  ctx.font = font("Bold", 32); const tw = ctx.measureText(ticker).width;
+  ctx.fillStyle = C.navy2; let tx = 200 - ((t * 230) % tw);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, 84); ctx.clip();
+  while (tx < W) { ctx.fillText(ticker, tx, y + 54); tx += tw; }
+  ctx.restore();
+  ctx.font = font("Black", 30); const uw = ctx.measureText("À LA UNE").width + 48;
+  ctx.fillStyle = C.capri; ctx.fillRect(0, y, uw, 84); ctx.fillStyle = C.navy2; ctx.fillText("À LA UNE", 24, y + 53);
+  ctx.font = font("ExtraBold", 30); ctx.fillStyle = "#bfe9fb"; ctx.textAlign = "center";
+  const site = "WWW.OPPORTAFRIK.COM"; ctx.fillText(site.split("").join(String.fromCharCode(8202)), W / 2, H - 58); ctx.textAlign = "left";
+  ctx.restore();
+}
+// Gros chiffre « qui claque », avec un léger décalage bleu/rose au début.
+function glitch(ctx, txt, y, px, lt, a) {
+  if (lt < a) return;
+  const p = easeOut((lt - a) / 0.22), sc = 2.8 - 1.8 * p, g = lt - a < 0.7 ? rnd(Math.floor(lt * 30)) * 30 - 15 : 0;
+  ctx.save(); ctx.globalAlpha = clamp((lt - a) / 0.07); ctx.translate(W / 2, y - px * 0.35); ctx.scale(sc, sc); ctx.translate(-W / 2, -(y - px * 0.35));
+  ctx.font = font("Black", px); ctx.textAlign = "center";
+  ctx.globalAlpha *= 0.9; ctx.fillStyle = C.capri; ctx.fillText(txt, W / 2 + g, y - g / 3);
+  ctx.fillStyle = C.rose; ctx.fillText(txt, W / 2 - g, y + g / 3);
+  ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.fillText(txt, W / 2, y);
+  ctx.restore();
+}
+// Mot qui « tombe » sur l'écran (grand puis normal).
+function claque(ctx, txt, y, px, col, lt, a, from = 2.4) {
+  if (lt < a) return;
+  const p = easeOut((lt - a) / 0.22), sc = from - (from - 1) * p;
+  ctx.save(); ctx.globalAlpha = clamp((lt - a) / 0.07); ctx.translate(W / 2, y - px * 0.35); ctx.scale(sc, sc); ctx.translate(-W / 2, -(y - px * 0.35));
+  let size = px; ctx.font = font("Black", size); while (ctx.measureText(txt).width > W - 60 && size > 40) { size -= 4; ctx.font = font("Black", size); }
+  texteCentre(ctx, txt, y, size, col); ctx.restore();
+}
+function pilule(ctx, txt, y, px, bg, fg, lt, a, eclair = false) {
+  if (lt < a) return;
+  const p = back((lt - a) / 0.35);
+  ctx.save(); ctx.globalAlpha = clamp(p); ctx.font = font("Black", px);
+  while (ctx.measureText(txt).width + px * 2.1 > W - 50 && px > 24) { px -= 2; ctx.font = font("Black", px); }
+  const ew = eclair ? px * 0.95 : 0, tw = ctx.measureText(txt).width + px * 1.1 + ew, h = px * 1.55;
+  ctx.translate(W / 2, y); ctx.scale(p, p); ctx.fillStyle = bg; rond(ctx, -tw / 2, -h / 2, tw, h, h / 2); ctx.fill();
+  if (eclair) { // petit éclair jaune (les émojis ne s'affichent pas ici)
+    const x0 = -tw / 2 + px * 0.55, u = px / 10;
+    ctx.fillStyle = "#FFD60A"; ctx.beginPath(); ctx.moveTo(x0 + 5 * u, -6 * u); ctx.lineTo(x0, 1 * u); ctx.lineTo(x0 + 3.2 * u, 1 * u); ctx.lineTo(x0 + 1.5 * u, 7 * u);
+    ctx.lineTo(x0 + 6.5 * u, -0.8 * u); ctx.lineTo(x0 + 3.3 * u, -0.8 * u); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.fillText(txt, ew / 2, px * 0.36); ctx.restore();
 }
 function pastilleSite(ctx, y, px = 34, clair = true) {
   ctx.font = font("ExtraBold", px);
@@ -142,7 +212,7 @@ function sousTitres(ctx, mots, t) {
   const total = larg.reduce((s, x) => s + x, 0) + esp * (groupe.length - 1);
   let rangs = [groupe.map((_, i) => i)];
   if (total > 880) { const mid = Math.ceil(groupe.length / 2); rangs = [groupe.slice(0, mid).map((_, i) => i), groupe.slice(mid).map((_, i) => i + mid)]; }
-  const y0 = 1500 - (rangs.length - 1) * 40;
+  const y0 = 1580 - (rangs.length - 1) * 84;
   rangs.forEach((rg, ri) => {
     const tw = rg.reduce((s, i) => s + larg[i], 0) + esp * (rg.length - 1);
     let x = (W - tw) / 2 - 30; const y = y0 + ri * 84;
@@ -151,13 +221,20 @@ function sousTitres(ctx, mots, t) {
       if (actif) { ctx.fillStyle = C.capri; rond(ctx, x - 12, y - 58, larg[i] + 24, 78, 16); ctx.fill(); }
       ctx.lineWidth = 10; ctx.strokeStyle = actif ? "rgba(0,0,0,0)" : "rgba(11,31,54,0.85)"; ctx.lineJoin = "round";
       if (!actif) ctx.strokeText(m.mot, x, y);
-      ctx.fillStyle = actif ? C.navy : "#fff"; ctx.fillText(m.mot, x, y);
+      ctx.fillStyle = actif ? C.navy : t >= m.debut ? "#fff" : "rgba(255,255,255,0.6)"; ctx.fillText(m.mot, x, y);
       x += larg[i] + esp;
     }
   });
 }
 
 // ---------------------------------------------------------------- scènes
+function sceneFlash(ctx, t, d, S) {
+  pilule(ctx, S.titre, 360, 50, C.rose, "#fff", t, 0.05, true);
+  glitch(ctx, S.total.toLocaleString("fr-FR").replace(/ | /g, " "), 720, 300, t, 0.1);
+  claque(ctx, "OFFRES OUVERTES", 900, 118, "#fff", t, 0.5);
+  pilule(ctx, S.prepMaj, 1040, 56, C.capri, C.navy, t, 0.9);
+  if (t > 1.5) { ctx.globalAlpha = clamp((t - 1.5) / 0.3); texteCentre(ctx, "Emplois · Stages · Concours · Bourses", 1200, 44, "#cfe9f7", "Bold"); ctx.globalAlpha = 1; }
+}
 function sceneAccroche(ctx, t, d, S) {
   const { ville, photos, n } = S;
   // étiquette lieu
@@ -167,9 +244,8 @@ function sceneAccroche(ctx, t, d, S) {
   epingle(ctx, (W - lw) / 2 - 34, 268, 16, C.rose);
   ctx.fillStyle = "#FF5FB4"; ctx.textAlign = "left"; ctx.fillText(lab, (W - lw) / 2, 290);
   ctx.globalAlpha = 1;
-  const s1 = back((t - 0.1) / 0.5), s2 = back((t - 0.3) / 0.5);
-  zoomEn(ctx, W / 2, 400, s1, () => texteCentre(ctx, "ILS RECRUTENT", 440, 118, "#fff"));
-  zoomEn(ctx, W / 2, 530, s2, () => texteCentre(ctx, "AUJOURD'HUI", 570, 118, "grad"));
+  claque(ctx, "ILS RECRUTENT", 440, 118, "#fff", t, 0.1);
+  claque(ctx, "AUJOURD'HUI", 570, 118, C.rose, t, 0.3);
   // 3 photos en éventail
   const pos = [[-300, -0.10], [0, 0], [300, 0.10]];
   photos.slice(0, 3).forEach((img, i) => {
@@ -252,39 +328,41 @@ function sceneOffre(ctx, t, d, S) {
   ctx.restore();
 }
 
-function scenePlus(ctx, t, d, S) {
-  const a = easeOut(t / 0.4);
-  ctx.globalAlpha = a; texteCentre(ctx, "ET CE N'EST PAS TOUT…", 420, 52, "#FF5FB4"); ctx.globalAlpha = 1;
-  const k = Math.round(S.total * easeOut((t - 0.3) / 1.2));
-  const s = back((t - 0.3) / 0.5);
-  zoomEn(ctx, W / 2, 640, s, () => texteCentre(ctx, `+${k}`, 730, 250, "grad"));
-  ctx.globalAlpha = easeOut((t - 0.8) / 0.4);
-  texteCentre(ctx, "offres ouvertes", 860, 72, "#fff");
-  texteCentre(ctx, S.prep, 950, 72, "#fff");
-  texteCentre(ctx, "Emplois · Stages · Concours · Bourses", 1050, 38, "#CBD5E1", "Bold");
-  ctx.globalAlpha = 1;
-  const p = back((t - 1.2) / 0.5);
-  if (p > 0) { ctx.save(); ctx.translate(W / 2, 1210); ctx.scale(p, p); ctx.translate(-W / 2, -1210); pastilleSite(ctx, 1160, 52); ctx.restore(); }
+function sceneReflexe(ctx, t, d, S) {
+  claque(ctx, "LE BON RÉFLEXE", 500, 104, "#cfe9f7", t, 0);
+  const url = "opportafrik.com", n = Math.floor(clamp((t - 0.6) / 1.0) * url.length), cur = Math.floor(t * 4) % 2 ? "|" : "";
+  const p = back(t / 0.35);
+  ctx.save(); ctx.translate(W / 2, 735); ctx.scale(p, p);
+  ctx.shadowColor = "rgba(0,191,255,0.75)"; ctx.shadowBlur = 70 + 40 * Math.sin(t * 8);
+  ctx.fillStyle = "#fff"; rond(ctx, -480, -95, 960, 190, 95); ctx.fill(); ctx.shadowColor = "transparent";
+  ctx.strokeStyle = C.navy2; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(-385, -12, 30, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-363, 10); ctx.lineTo(-335, 38); ctx.stroke();
+  ctx.font = font("Black", 86); ctx.fillStyle = C.navy; ctx.fillText(url.slice(0, n), -300, 30);
+  ctx.fillStyle = C.capri; ctx.fillText(cur, -300 + ctx.measureText(url.slice(0, n)).width, 30);
+  ctx.restore();
+  if (t > 1.8) { const q = clamp((t - 1.8) / 0.5); ctx.strokeStyle = C.capri; ctx.lineWidth = 8; ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.arc(W / 2, 735, q * 400, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+  pilule(ctx, "100 % GRATUIT · SANS INSCRIPTION", 1010, 50, C.capri, C.navy, t, 1.9);
+  if (t > 2.3) { ctx.globalAlpha = clamp((t - 2.3) / 0.3); texteCentre(ctx, `${S.totalTous.toLocaleString("fr-FR").replace(/ | /g, " ")} offres dans 8 pays d'Afrique`, 1170, 46, "#fff", "ExtraBold"); ctx.globalAlpha = 1; }
 }
 
 function sceneFin(ctx, t, d, S) {
   const s = back(t / 0.5);
-  ctx.save(); ctx.translate(W / 2, 400); ctx.scale(s, s);
-  if (S.icone) { ctx.save(); rond(ctx, -110, -110, 220, 220, 50); ctx.clip(); ctx.drawImage(S.icone, -110, -110, 220, 220); ctx.restore(); }
+  ctx.save(); ctx.translate(W / 2, 420); ctx.scale(s, s); ctx.rotate((1 - clamp(s)) * Math.PI / 2);
+  ctx.shadowColor = "rgba(0,191,255,0.65)"; ctx.shadowBlur = 130;
+  if (S.icone) { ctx.save(); rond(ctx, -150, -150, 300, 300, 70); ctx.clip(); ctx.drawImage(S.icone, -150, -150, 300, 300); ctx.restore(); }
   ctx.restore();
-  ctx.globalAlpha = easeOut((t - 0.3) / 0.4);
-  texteCentre(ctx, "Postule gratuitement sur", 640, 60, "#fff");
-  ctx.globalAlpha = 1;
-  const p = back((t - 0.5) / 0.5);
-  if (p > 0) { ctx.save(); ctx.translate(W / 2, 780); ctx.scale(p * (1 + 0.03 * Math.sin(t * 5)), p * (1 + 0.03 * Math.sin(t * 5))); ctx.translate(-W / 2, -780); pastilleSite(ctx, 715, 66); ctx.restore(); }
-  const q = easeOut((t - 0.9) / 0.4);
-  if (q > 0) {
-    ctx.globalAlpha = q;
-    ctx.font = font("Black", 36); const tx = "Emplois · Stages · Concours · Bourses · Formations"; const tw = ctx.measureText(tx).width + 50;
-    ctx.fillStyle = C.rose; rond(ctx, (W - tw) / 2, 920, tw, 74, 37); ctx.fill();
-    texteCentre(ctx, tx, 970, 36, "#fff");
-    texteCentre(ctx, "Envoie cette vidéo à un ami", 1110, 52, "#fff", "ExtraBold");
-    texteCentre(ctx, "qui cherche du travail", 1180, 52, C.capri, "ExtraBold");
+  if (t > 0.3) {
+    ctx.globalAlpha = clamp((t - 0.3) / 0.3); ctx.font = font("Black", 130); ctx.textAlign = "left";
+    const a = "Opport", b = "afrik", wa = ctx.measureText(a).width, wb = ctx.measureText(b).width, x0 = (W - wa - wb) / 2;
+    ctx.fillStyle = "#fff"; ctx.fillText(a, x0, 760); ctx.fillStyle = grad(ctx, x0 + wa, x0 + wa + wb); ctx.fillText(b, x0 + wa, 760); ctx.globalAlpha = 1;
+  }
+  pilule(ctx, "www.opportafrik.com", 880, 62, C.capri, C.navy, t, 0.6);
+  if (t > 0.9) { ctx.globalAlpha = clamp((t - 0.9) / 0.3); texteCentre(ctx, "Emplois · Stages · Concours · Appels d'offres · Bourses", 1030, 36, "#cfe9f7", "Bold"); ctx.globalAlpha = 1; }
+  claque(ctx, "ABONNE-TOI", 1200, 120, C.rose, t, 1.1);
+  if (t > 1.5) {
+    ctx.globalAlpha = clamp((t - 1.5) / 0.3);
+    texteCentre(ctx, "@opportafrik · TikTok · YouTube · Facebook · Instagram", 1290, 34, "#fff", "ExtraBold");
+    texteCentre(ctx, "Envoie cette vidéo à un ami", 1430, 52, "#fff", "ExtraBold");
+    texteCentre(ctx, "qui cherche du travail", 1500, 52, C.capri, "ExtraBold");
     ctx.globalAlpha = 1;
   }
 }
@@ -303,11 +381,22 @@ const iconeF = join(ROOT, "icone.png");
 const icone = existsSync(process.env.ICONE || "") ? await loadImage(readFileSync(process.env.ICONE)) : existsSync(iconeF) ? await loadImage(readFileSync(iconeF)) : null;
 
 // Voix (dit) et sous-titres (écrit) de chaque scène.
-const SITE = "Oppor Afrique, point com";
+const SITE = "Opportafrique point com";
+const Prep = prep.replace(/^au /, "Au ").replace(/^en /, "En ");
+const nb = (n) => Number(n).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
+// Bandeau « À LA UNE » : chiffres par pays (le pays du jour avec son vrai total).
+const parPays = { ...(data.parPays || {}), [data.pays.code]: data.total };
+const NOMS = { ML: "Mali", CI: "Côte d'Ivoire", SN: "Sénégal", BF: "Burkina Faso", GN: "Guinée", NE: "Niger", TG: "Togo", BJ: "Bénin" };
+const totalTous = Object.values(parPays).reduce((a, b) => a + (Number(b) || 0), 0);
+const TICKER = `●  EN CE MOMENT SUR OPPORTAFRIK  ●  ${nb(totalTous)} offres ouvertes  ●  ` +
+  Object.entries(parPays).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${NOMS[c] ?? c} : ${nb(n)}`).join("  ●  ") + "  ";
 const ordinal = ["", "Ensuite, ", "Et enfin, "];
 const scenes = [
+  { draw: sceneFlash, S: { total: data.total, titre: `LES RECRUTEMENTS EN COURS ${prep.toUpperCase()}`, prepMaj: "EN CE MOMENT" },
+    dit: `Les recrutements en cours ${prep} ! ${nb(data.total)} offres sont ouvertes, en ce moment.`,
+    ecrit: `Les recrutements en cours ${prep} ! ${nb(data.total)} offres sont ouvertes, en ce moment.` },
   { draw: sceneAccroche, S: { ville, photos, n: offres.length },
-    dit: `${ville === data.pays.nom ? prep.replace(/^au /, "Au ").replace(/^en /, "En ") : ville} : regarde vite ces offres qui viennent de tomber !`,
+    dit: `${ville === data.pays.nom ? Prep : ville} : regarde vite ces offres qui viennent de tomber !`,
     ecrit: `${ville === data.pays.nom ? prep.replace(/^au /, "Au ").replace(/^en /, "En ") : ville} : regarde vite ces offres qui viennent de tomber !` },
   ...offres.map((o, i) => {
     const j = jours(o);
@@ -318,15 +407,15 @@ const scenes = [
       dit: `${ordinal[i]}${o.organisation ? propre(o.organisation) + " recrute" : ["Première offre", "nouvelle offre", "dernière offre"][i]} : ${propre(o.titreNet)}${lieu}.${fin}`,
       ecrit: `${qui} : ${o.titreNet}${lieu}.${fin}` };
   }),
-  { draw: scenePlus, S: { total: data.total, prep },
-    dit: `Et ce n'est pas tout : ${data.total} offres t'attendent sur ${SITE}.`,
-    ecrit: `Et ce n'est pas tout : ${data.total} offres t'attendent sur opportafrik.com` },
+  { draw: sceneReflexe, S: { totalTous },
+    dit: `Le bon réflexe : ${SITE}. C'est gratuit.`,
+    ecrit: `Le bon réflexe : opportafrik.com. C'est gratuit.` },
   { draw: sceneFin, S: { icone },
-    dit: `C'est gratuit. Envoie cette vidéo à un ami qui cherche du travail.`,
-    ecrit: `Postule gratuitement. Et envoie cette vidéo à un ami qui cherche du travail.` },
+    dit: `Abonne-toi, et envoie cette vidéo à un ami qui cherche du travail.`,
+    ecrit: `Abonne-toi, et envoie cette vidéo à un ami qui cherche du travail.` },
 ];
 
-// Voix Kokoro
+// Voix Piper siwis (celle de la vidéo Flash info)
 writeFileSync(join(TMP, "textes.json"), JSON.stringify(scenes.map((s) => s.dit)));
 const durVoix = JSON.parse(execFileSync("python3", [join(ROOT, "src", "voix.py"), VOIX, join(TMP, "textes.json"), TMP], { encoding: "utf8" }).trim().split("\n").pop());
 const AVANT = 0.25, APRES = 0.45;
@@ -347,16 +436,32 @@ scenes.forEach((s, i) => {
 const TOTAL = debut;
 console.log(`Durée : ${TOTAL.toFixed(1)} s`, scenes.map((s) => s.duree));
 
-// Son : voix posées bout à bout
+// Son : voix traitée (claire, posée devant) + SA chanson baissée sous la
+// voix (comme la vidéo Flash info) + un souffle à chaque changement d'écran.
+const MUSIQUE = process.env.MUSIQUE || join(ROOT, "musique", "chanson-flash-info.m4a");
 const ffIn = [], parts = [];
-scenes.forEach((s, i) => { ffIn.push("-i", join(TMP, `${i}.wav`)); const ms = Math.round((s.debut + AVANT) * 1000); parts.push(`[${i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${ms}|${ms},volume=1.5[a${i}]`); });
-parts.push(`${scenes.map((_, i) => `[a${i}]`).join("")}amix=inputs=${scenes.length}:normalize=0,apad=whole_dur=${TOTAL.toFixed(2)}[aout]`);
-const audio = join(TMP, "voix.m4a");
-execFileSync("ffmpeg", ["-nostdin", "-y", "-loglevel", "error", ...ffIn, "-filter_complex", parts.join(";"), "-map", "[aout]", "-t", TOTAL.toFixed(2), "-c:a", "aac", "-b:a", "128k", audio]);
+scenes.forEach((s, i) => { ffIn.push("-i", join(TMP, `${i}.wav`)); const ms = Math.round((s.debut + AVANT) * 1000); parts.push(`[${i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[a${i}]`); });
+parts.push(`${scenes.map((_, i) => `[a${i}]`).join("")}amix=inputs=${scenes.length}:normalize=0,apad=whole_dur=${TOTAL.toFixed(2)},highpass=f=90,equalizer=f=3500:t=q:w=1.2:g=3,acompressor=threshold=0.08:ratio=3:attack=5:release=90:makeup=1.6,asplit=2[vo][sc]`);
+const sons = ["[vo]"];
+let k = scenes.length;
+const coupes = scenes.slice(1).map((s) => s.debut);
+ffIn.push("-f", "lavfi", "-t", "0.4", "-i", "anoisesrc=c=pink:a=0.6:d=0.4,aformat=channel_layouts=stereo,aresample=44100");
+parts.push(`[${k}:a]bandpass=f=1800:width_type=o:w=2.5,afade=t=in:d=0.18,afade=t=out:st=0.18:d=0.22,volume=0.5,asplit=${coupes.length}${coupes.map((_, j) => `[w${j}]`).join("")}`);
+coupes.forEach((c, j) => { const ms = Math.max(0, Math.round((c - 0.16) * 1000)); parts.push(`[w${j}]adelay=${ms}|${ms}[wd${j}]`); sons.push(`[wd${j}]`); });
+k++;
+if (existsSync(MUSIQUE)) {
+  ffIn.push("-i", MUSIQUE);
+  parts.push(`[${k}:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:${TOTAL.toFixed(2)},apad=whole_dur=${TOTAL.toFixed(2)},volume=0.55,afade=t=out:st=${(TOTAL - 1.4).toFixed(2)}:d=1.4[m]`);
+  parts.push(`[m][sc]sidechaincompress=threshold=0.015:ratio=8:attack=20:release=400[md]`);
+  sons.push("[md]");
+} else { console.log(`Musique absente (${MUSIQUE}) : voix seule.`); parts.push("[sc]anullsink"); }
+parts.push(`${sons.join("")}amix=inputs=${sons.length}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100,atrim=0:${TOTAL.toFixed(2)}[aout]`);
+const audio = join(TMP, "son.m4a");
+execFileSync("ffmpeg", ["-nostdin", "-y", "-loglevel", "error", ...ffIn, "-filter_complex", parts.join(";"), "-map", "[aout]", "-t", TOTAL.toFixed(2), "-c:a", "aac", "-b:a", "160k", audio]);
 
 // Image par image -> ffmpeg
 const ff = spawn("ffmpeg", ["-nostdin", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${W}x${H}`, "-r", String(FPS), "-i", "-",
-  "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+  "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
   "-c:a", "copy", "-shortest", "-movflags", "+faststart", SORTIE], { stdio: ["pipe", "inherit", "inherit"] });
 const canvas = createCanvas(W, H), ctx = canvas.getContext("2d");
 const N = Math.ceil(TOTAL * FPS);
@@ -367,18 +472,23 @@ for (let f = 0; f < N; f++) {
   const s = scenes[si], t = T - s.debut;
   ctx.globalAlpha = 1; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   fond(ctx, T);
-  barreProgres(ctx, scenes, si, clamp(t / s.duree));
-  if (si !== 0 && si !== scenes.length - 1) pastilleSite(ctx, 90, 30);
-  ctx.save(); s.draw(ctx, t, s.duree, s.S); ctx.restore();
-  ctx.globalAlpha = 1;
-  if (si !== scenes.length - 1) sousTitres(ctx, s.mots, t);
-  // petit flash blanc au changement de scène
-  if (t < 0.12 && si > 0) { ctx.fillStyle = `rgba(255,255,255,${0.35 * (1 - t / 0.12)})`; ctx.fillRect(0, 0, W, H); }
+  // entrée de chaque écran : glisse depuis la droite avec un éclair blanc
+  const e = si > 0 && t < 0.16 ? 1 - t / 0.16 : 0;
+  ctx.save(); ctx.translate(e * 420, 0);
+  if (e) { ctx.translate(W / 2, H / 2); ctx.scale(1 + e * 0.12, 1 + e * 0.12); ctx.translate(-W / 2, -H / 2); }
+  s.draw(ctx, t, s.duree, s.S); ctx.restore();
+  ctx.globalAlpha = 1; ctx.textAlign = "left";
+  if (si !== scenes.length - 1) { hud(ctx, T, TICKER, icone); sousTitres(ctx, s.mots, t); }
+  if (e) { ctx.fillStyle = `rgba(255,255,255,${0.45 * e})`; ctx.fillRect(0, 0, W, H); }
+  // vignette + fine barre de progression en haut
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.4)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = grad(ctx, 0, W); ctx.fillRect(0, 0, W * (T / TOTAL), 10);
   await ecrire(Buffer.from(ctx.getImageData(0, 0, W, H).data.buffer));
   if (f % 150 === 0) process.stdout.write(`${f}/${N} `);
 }
 ff.stdin.end();
 await new Promise((r) => ff.on("close", r));
-const legende = `📍 ${ville} : ${offres.length} offres qui viennent de tomber 👇\n${offres.map((o) => `• ${o.titreNet}${o.organisation ? ` (${o.organisation})` : ""}`).join("\n")}\n\n+${data.total} offres ouvertes ${prep}, gratuites, sur opportafrik.com (lien dans la bio). Envoie à un ami qui cherche 📲\n\n#emploi${data.pays.slug?.replace(/-/g, "") ?? ""} #${data.pays.slug?.replace(/-/g, "") ?? "afrique"}tiktok #recrutement${ville !== data.pays.nom ? ` #${ville.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}` : ""} #opportafrik`;
+const legende = `📢 Les recrutements en cours ${prep} : ${nb(data.total)} offres ouvertes en ce moment.\n📍 ${ville} : ${offres.length} offres qui viennent de tomber 👇\n${offres.map((o) => `• ${o.titreNet}${o.organisation ? ` (${o.organisation})` : ""}`).join("\n")}\n\n+${data.total} offres ouvertes ${prep}, gratuites, sur opportafrik.com (lien dans la bio). Envoie à un ami qui cherche 📲\n\n#emploi${data.pays.slug?.replace(/-/g, "") ?? ""} #${data.pays.slug?.replace(/-/g, "") ?? "afrique"}tiktok #recrutement${ville !== data.pays.nom ? ` #${ville.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}` : ""} #opportafrik`;
 writeFileSync(SORTIE.replace(/\.mp4$/, "-legende.txt"), legende);
 console.log(`\nVidéo prête : ${SORTIE}\n\n${legende}`);

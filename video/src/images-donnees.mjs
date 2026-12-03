@@ -2,8 +2,12 @@
 // du recruteur et une image d'illustration du métier (générée, gratuite, sans
 // compte, par image.pollinations.ai ; secours : photo libre Openverse).
 //   node src/images-donnees.mjs <dossier_sortie>      (PAYS facultatif, sinon pays du jour)
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { loadImage } from "@napi-rs/canvas";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { consigne, metier } from "./metiers.mjs";
+import { controle } from "./qualite-image.mjs";
 
 const OUT = process.argv[2] || "sortie-images";
 mkdirSync(OUT, { recursive: true });
@@ -23,29 +27,28 @@ async function rpc(name, body = {}) {
   return JSON.parse(t);
 }
 
-// Métier -> description de l'image (en anglais pour le générateur).
-const METIERS = [
-  [/secr[ée]tair|assistant|administra|accueil|r[ée]ception/i, "a smiling African administrative assistant at a reception desk with a computer"],
-  [/chauffeur|conducteur|driver/i, "a smiling African man in a white shirt driving a car, hands on the steering wheel"],
-  [/comptab|financ|audit|tr[ée]sor|recouvrement|caisse|caissier/i, "a confident African woman accountant working with a calculator and documents at a modern office desk"],
-  [/cyber|soc\b|s[ée]curit[ée] informatique/i, "a focused African cybersecurity analyst in front of several monitors in a security operations center"],
-  [/d[ée]velopp|informati|r[ée]seau|syst[eè]me|digital|web|data|tic\b|it\b/i, "an African software developer working on code on a computer screen in a modern office"],
-  [/commerc|vente|vendeu|marketing|client|business/i, "a smiling African saleswoman talking with a customer in a shop"],
-  [/communic|community|journal|m[ée]dia/i, "an African communication officer working on social media on a laptop and smartphone"],
-  [/m[ée]dec|infirm|sant[ée]|pharma|sage|m[ée]dical|nutrition/i, "an African nurse in a hospital, smiling, wearing scrubs"],
-  [/enseign|professeur|formateur|[ée]ducat|instituteur/i, "an African teacher in front of a classroom blackboard"],
-  [/ing[ée]nieur|technicien|[ée]lectric|m[ée]cani|maintenance|btp|g[ée]nie|chantier/i, "an African engineer wearing a safety helmet and vest on a construction site"],
-  [/agro|agri|[ée]levage|v[ée]t[ée]rin|environnement/i, "an African agronomist in a green field holding a tablet"],
-  [/logisti|magasin|stock|transit|approvision|achat/i, "an African logistics officer checking boxes in a warehouse with a tablet"],
-  [/rh\b|ressources humaines|recrut/i, "an African HR officer interviewing a candidate in a bright office"],
-  [/juri|avocat|droit|notaire/i, "an African lawyer reading legal documents in an office"],
-  [/s[ée]curit|gardien|vigile/i, "a professional African security guard in uniform at the entrance of a building"],
-  [/h[ôo]tel|cuisin|restaura|serveu/i, "an African chef in a professional kitchen"],
-  [/concours|fonction publique|minist/i, "adult African candidates writing an exam in a large exam hall"],
-  [/bourse|universit|master|doctorat|[ée]tudiant/i, "a smiling African student with books on a university campus"],
-  [/projet|coordinat|suivi|[ée]valuation|ong|humanitaire|programme/i, "an African project officer in a meeting with a team, notebook and laptop"],
-];
-const decrire = (o) => (METIERS.find(([re]) => re.test(`${o.title} ${o.categorie}`))?.[1]) ?? "a confident African professional in a modern office in Bamako";
+// Métier -> image : d'abord la banque d'images vérifiées (video/banque/,
+// triées à l'œil : nettes et réalistes), sinon une image générée à la volée,
+// contrôlée (pas grise, pas floue, assez grande), sinon aucune image.
+const BANQUE = join(dirname(fileURLToPath(import.meta.url)), "..", "banque");
+const utilisees = new Set();
+function depuisBanque(o, i) {
+  if (!existsSync(BANQUE)) return null;
+  const [cle] = metier(o);
+  const jour = Math.floor(Date.now() / 864e5);
+  const toutes = readdirSync(BANQUE).filter((f) => f.startsWith(`${cle}-`) && f.endsWith(".jpg"));
+  const genre = (jour + i) % 2 ? "f" : "h";
+  const tri = [...toutes.filter((f) => f.startsWith(`${cle}-${genre}-`)), ...toutes.filter((f) => !f.startsWith(`${cle}-${genre}-`))];
+  const libres = tri.filter((f) => !utilisees.has(f));
+  if (!libres.length) return null;
+  const memeGenre = libres.filter((f) => f.startsWith(`${cle}-${genre}-`));
+  const liste = memeGenre.length ? memeGenre : libres;
+  const f = liste[jour % liste.length];
+  utilisees.add(f);
+  copyFileSync(join(BANQUE, f), join(OUT, `photo-${i}.jpg`));
+  console.log(`Image ${i} : banque ${f}`);
+  return { fichier: `photo-${i}.jpg`, source: "banque", banque: f };
+}
 
 async function telecharger(url, fichier, min = 8000) {
   for (let i = 0; i < 3; i++) {
@@ -63,13 +66,18 @@ async function telecharger(url, fichier, min = 8000) {
 // Pas de photo « au hasard » d'Internet (personnes réelles, droits) : seulement
 // des images générées. Limite gratuite : une image à la fois, pause entre deux.
 async function image(o, i) {
-  const desc = decrire(o);
-  const prompt = `${desc}, one adult ${i % 2 ? "woman" : "man"} aged 30, facing the camera, smiling, wearing professional clothes, West Africa, natural light, realistic professional photo, sharp, joyful, no text, no watermark`;
+  const b = depuisBanque(o, i); if (b) return b;
+  const [, , desc] = metier(o);
+  const prompt = consigne(desc, (Math.floor(Date.now() / 864e5) + i) % 2 === 1);
   const fichier = join(OUT, `photo-${i}.jpg`);
-  console.log(`Image ${i} : ${desc}`);
+  console.log(`Image ${i} (générée) : ${desc}`);
   for (let essai = 0; essai < 4; essai++) {
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=800&nologo=true&seed=${27 + i + essai * 100}&model=flux&referrer=opportafrik`;
-    if (await telecharger(url, fichier)) { await new Promise((r) => setTimeout(r, 20_000)); return { fichier: `photo-${i}.jpg`, source: "pollinations", prompt }; }
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1216&height=832&nologo=true&private=true&seed=${27 + i + essai * 100}&model=flux&referrer=opportafrik`;
+    if (await telecharger(url, fichier, 20000)) {
+      const c = controle(await loadImage(readFileSync(fichier)).catch(() => null));
+      console.log(`  contrôle : ${c.bon ? "bonne" : "refusée, " + c.raison}`);
+      if (c.bon) { await new Promise((r) => setTimeout(r, 20_000)); return { fichier: `photo-${i}.jpg`, source: "pollinations", prompt }; }
+    }
     await new Promise((r) => setTimeout(r, 30_000));
   }
   return null;
@@ -126,5 +134,17 @@ for (const [i, o] of data.offres.entries()) {
   }
   o.photo = await image(o, i);
 }
+// Chiffres par pays pour le bandeau « À LA UNE » (offres publiées encore ouvertes).
+data.parPays = {};
+const maintenant = new Date().toISOString();
+for (const c of ["ML", "CI", "SN", "BF", "GN", "NE", "TG", "BJ"]) {
+  try {
+    const q2 = new URLSearchParams({ select: "id", country_code: `eq.${c}`, status: "eq.publiee", or: `(deadline_at.is.null,deadline_at.gte.${maintenant})`, limit: "1" });
+    const r = await fetch(`${supabaseUrl()}/rest/v1/opportunities?${q2}`, { headers: { ...H, Prefer: "count=exact" } });
+    const n = Number((r.headers.get("content-range") || "").split("/")[1]);
+    if (r.ok && n > 0) data.parPays[c] = n;
+  } catch {}
+}
+console.log("Par pays :", JSON.stringify(data.parPays));
 writeFileSync(join(OUT, "offres.json"), JSON.stringify(data, null, 2));
 console.log(JSON.stringify(data, null, 2));

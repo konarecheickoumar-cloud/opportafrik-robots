@@ -1,0 +1,59 @@
+name: Essai vidéo du jour (Flash info)
+
+# Essai SANS rien publier : en poussant video/essai-lancer.txt (« PAYS » ou vide)
+# sur une branche, fabrique la vidéo du jour au style Flash info avec les vraies
+# offres et la range dans essais/ sur cette branche, pour la regarder avant.
+on:
+  push:
+    paths: ["video/essai-lancer.txt"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: essai-flash
+  cancel-in-progress: true
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: video
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - run: npm ci
+      - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: video/requirements.txt
+      - run: pip install -q -r requirements.txt
+      - name: Voix Piper siwis
+        run: |
+          curl -sSfL -o siwis.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-fr_FR-siwis-medium.tar.bz2
+          tar xjf siwis.tar.bz2 && mkdir -p voix
+          mv vits-piper-fr_FR-siwis-medium/fr_FR-siwis-medium.onnx vits-piper-fr_FR-siwis-medium/fr_FR-siwis-medium.onnx.json voix/
+      - name: Fabriquer l'essai
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          [ -f essai-lancer.txt ] || { echo "Fichier de lancement retiré : rien à faire."; echo FIN=1 >> "$GITHUB_ENV"; exit 0; }
+          PAYS="$(tr -d ' \n' < essai-lancer.txt)"; export PAYS
+          rm -rf ../essais && mkdir -p ../essais
+          node src/images-donnees.mjs ../essais/donnees
+          node src/video-images.mjs ../essais/donnees voix ../essais/video.mp4
+          rm -rf ../essais/tmp-video-images
+      - name: Ranger l'essai sur la branche
+        if: env.FIN != '1'
+        run: |
+          git config user.name "opportafrik-robot"; git config user.email "robot@opportafrik.com"
+          cd .. && git add essais && git commit -qm "Essai vidéo du jour (Flash info)" && git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q

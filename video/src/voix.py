@@ -1,22 +1,28 @@
-"""Voix off de la vidéo TikTok (Kokoro, voix féminine française ff_siwis).
+"""Voix off des vidéos automatiques : Piper « fr_FR-siwis-medium », vitesse 1,0.
 
-Débit posé (vitesse 0,95) : c'est la voix lente et claire des vidéos
-animées que le propriétaire a choisie pour toutes les vidéos.
+C'est la voix de la vidéo « Flash info : 3 395 offres » (30/11/2026), que le
+propriétaire a choisie le 02/12/2026 comme voix de TOUTES les vidéos : la plus
+claire et la plus compréhensible (gratuite, sans compte : pip piper-tts).
+Écrire « Opportafrique » (et non « Opportafrik ») pour la bonne prononciation.
 
-Usage : python3 src/voix.py <dossier_modeles> <textes.json> <dossier_sortie>
+Usage : python3 src/voix.py <dossier_modele> <textes.json> <dossier_sortie>
+<dossier_modele> contient fr_FR-siwis-medium.onnx + .onnx.json (archive
+vits-piper-fr_FR-siwis-medium des « releases » k2-fsa/sherpa-onnx).
 Écrit 0.wav, 1.wav… (un par écran) et affiche leurs durées en JSON.
 """
 import json
 import sys
+import wave
 
-import soundfile as sf
-from kokoro_onnx import Kokoro
+from piper import PiperVoice, SynthesisConfig
 
-modeles, textes, sortie = sys.argv[1], sys.argv[2], sys.argv[3]
-k = Kokoro(f"{modeles}/kokoro-v1.0.onnx", f"{modeles}/voices-v1.0.bin")
+modele, textes, sortie = sys.argv[1], sys.argv[2], sys.argv[3]
+voix = PiperVoice.load(f"{modele}/fr_FR-siwis-medium.onnx")
+reglage = SynthesisConfig(length_scale=1.0)
 durees = []
 for i, t in enumerate(json.load(open(textes, encoding="utf-8"))):
-    samples, sr = k.create(t, voice="ff_siwis", speed=0.95, lang="fr-fr")
-    sf.write(f"{sortie}/{i}.wav", samples, sr)
-    durees.append(round(len(samples) / sr, 2))
+    with wave.open(f"{sortie}/{i}.wav", "wb") as w:
+        voix.synthesize_wav(t, w, syn_config=reglage)
+    with wave.open(f"{sortie}/{i}.wav", "rb") as w:
+        durees.append(round(w.getnframes() / w.getframerate(), 2))
 print(json.dumps(durees))
