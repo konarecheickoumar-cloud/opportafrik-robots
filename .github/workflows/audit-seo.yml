@@ -1,0 +1,13 @@
+name: audit-seo (temporaire)
+on:
+  push:
+    branches: [claude/project-thread-70fhuu]
+    paths: [audit-seo.mjs, .github/workflows/audit-seo.yml]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node audit-seo.mjs / /mali /mali/emploi /senegal /senegal/emploi /cote-divoire/emploi /burkina-faso/emploi /guinee/emploi /niger/emploi /togo/emploi /benin/emploi /mali/concours /afrique/bourse /mali/bamako /mali/emploi-comptable /mali/stage /en/mali/emploi /conseils
