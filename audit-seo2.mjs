@@ -16,7 +16,7 @@ console.log("== offres, pause", gap);
 const pickO = offers.filter((_, i) => i % 97 === 5).slice(0, 25);
 for (const u of pickO) { const s = await probe(u, "O"); if (s === 503) { await sleep(3000); await probe(u, "  retry"); } await sleep(gap); }
 console.log("== listes");
-const pickL = others.filter((_, i) => i % 5 === 2).slice(0, 40);
+const pickL = others.filter((_, i) => i % 5 === 1).slice(0, 40);
 for (const u of pickL) { const s = await probe(u, "L"); if (s === 503) { await sleep(3000); await probe(u, "  retry"); } await sleep(gap); }
 console.log("== mêmes offres une 2e fois (cache ?)");
 for (const u of pickO.slice(0, 10)) { await probe(u, "O2"); await sleep(500); }
