@@ -1,0 +1,30 @@
+name: Qualité des offres (employeur, date limite)
+
+on:
+  push:
+    branches: ['claude/project-thread-1fjs0a']
+    paths: ['robots/src/qualite.ts', 'robots/src/rattrapage.ts', '.github/workflows/qualite.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mesure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: robots
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: robots/package-lock.json
+      - run: npm ci
+      - run: npx tsx src/qualite.ts
