@@ -31,8 +31,3 @@ jobs:
         env:
           DELAY_PER_HOST_MS: '2000'
           BOT_CONTACT: contact@opportafrik.com
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sonde
-          path: /tmp/sonde/
-          retention-days: 1
