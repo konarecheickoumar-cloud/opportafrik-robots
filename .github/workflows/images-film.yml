@@ -1,0 +1,33 @@
+name: Images réalistes d'un film
+
+# Lancé en poussant films/35-mariama/images/consignes.json sur une branche :
+# fabrique les images des scènes et les range sur cette branche.
+on:
+  push:
+    paths: ["films/35-mariama/images/consignes.json", "films/35-mariama/images/fabriquer.mjs"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: images-film
+  cancel-in-progress: false
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fabriquer les images
+        env:
+          NV: "3"
+        run: |
+          git config user.name "opportafrik-robot"; git config user.email "robot@opportafrik.com"
+          ( while sleep 300; do git add films/35-mariama/images && git commit -qm "Images du film : suite" && git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q || true; done ) &
+          node films/35-mariama/images/fabriquer.mjs
+          kill %1 || true
+          git add films/35-mariama/images && git commit -qm "Images du film" && git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q || echo "rien de neuf"
