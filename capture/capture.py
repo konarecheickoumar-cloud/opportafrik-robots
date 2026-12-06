@@ -22,6 +22,11 @@ async def main():
         ctx = await b.new_context(viewport={"width": 412, "height": 915}, device_scale_factor=1080/412,
                                   is_mobile=True, has_touch=True, locale="fr-FR",
                                   user_agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36")
+        await ctx.add_init_script("""
+          try{localStorage.setItem('oa_a2hs',String(Date.now()+9e9));localStorage.setItem('oa_push_later',String(Date.now()+9e9));}catch(e){}
+          document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');
+          s.textContent='.guide-overlay,.a2hs,.push-ask,ins.adsbygoogle{display:none!important}';document.head.appendChild(s);});
+        """)
         page = await ctx.new_page()
         async def go(path):
             await page.goto(BASE + path, wait_until="networkidle", timeout=60000)
@@ -30,7 +35,7 @@ async def main():
         # recherche tapée
         d = f"{OUT}/02-recherche"; os.makedirs(d, exist_ok=True)
         inp = page.locator("input[type=search], input[name=q], input[placeholder*='Métier']").first
-        await inp.click(); n = 0
+        await inp.click(force=True); n = 0
         for k, ch in enumerate("comptable"):
             await inp.type(ch); await page.screenshot(path=f"{d}/{n:04d}.jpg", type="jpeg", quality=92); n += 1
         await inp.press("Enter"); await page.wait_for_load_state("networkidle"); await page.wait_for_timeout(1500)
