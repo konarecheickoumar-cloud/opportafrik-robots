@@ -3,7 +3,7 @@ name: Qualité des offres (employeur, date limite)
 on:
   push:
     branches: ['claude/project-thread-1fjs0a']
-    paths: ['robots/src/qualite.ts', 'robots/src/rattrapage.ts', '.github/workflows/qualite.yml']
+    paths: ['robots/src/qualite.ts', 'robots/src/rattrapage.ts', '.github/workflows/qualite.yml', 'robots/sonde-urls.txt']
   workflow_dispatch:
 
 permissions:
@@ -27,4 +27,12 @@ jobs:
           cache: npm
           cache-dependency-path: robots/package-lock.json
       - run: npm ci
-      - run: npx tsx src/qualite.ts
+      - run: npx tsx src/sonde.ts
+        env:
+          DELAY_PER_HOST_MS: '2000'
+          BOT_CONTACT: contact@opportafrik.com
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonde
+          path: /tmp/sonde/
+          retention-days: 1
