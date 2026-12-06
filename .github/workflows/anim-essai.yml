@@ -2,7 +2,7 @@ name: Essai animation d'images
 
 on:
   push:
-    paths: ["films/35-mariama/anim/essai.py", "films/35-mariama/anim/lancer.txt"]
+    paths: ["films/35-mariama/anim/plans.json"]
 
 permissions:
   contents: write
@@ -10,14 +10,15 @@ permissions:
 jobs:
   essai:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install -q gradio_client
-      - run: python films/35-mariama/anim/essai.py
+      - run: git config user.name "opportafrik-robot" && git config user.email "robot@opportafrik.com"
+      - run: python films/35-mariama/anim/animer.py
       - run: |
           git config user.name "opportafrik-robot"; git config user.email "robot@opportafrik.com"
           git add films/35-mariama/anim/sortie || true
