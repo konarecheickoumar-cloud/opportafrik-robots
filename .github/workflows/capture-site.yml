@@ -1,0 +1,27 @@
+name: Filmer le vrai site (pub)
+
+# En poussant capture/lancer.txt sur une branche : filme opportafrik.com comme sur
+# un téléphone et range les images dans un artefact (rien n'est publié).
+on:
+  push:
+    paths: ["capture/lancer.txt"]
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: capture
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q playwright==1.49.1 && python -m playwright install --with-deps chromium
+      - run: python capture.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures-site
+          path: capture/sortie
+          retention-days: 7
