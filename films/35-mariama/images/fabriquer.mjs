@@ -5,9 +5,9 @@ const NV = Number(process.env.NV || 3);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 for (const [nom, txt] of Object.entries(C.scenes)) {
   for (let v = 1; v <= NV; v++) {
-    const f = `films/35-mariama/images/${nom}-${v}.jpg`;
+    const f = `films/35-mariama/images/${nom}-${C.lot || ""}${v}.jpg`;
     if (existsSync(f)) continue;
-    const prompt = `${C.style}. ${txt.replaceAll("{mariama}", C.mariama)}`;
+    const prompt = `${txt.replaceAll("{mariama}", C.mariama)}. ${C.style}`;
     for (let k = 0; k < 4; k++) {
       const seed = 4200 + v * 53 + k * 101;
       const modele = k < 3 ? "&model=flux" : "";
