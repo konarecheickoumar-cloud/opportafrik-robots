@@ -166,6 +166,8 @@ test('date limite avec quelques mots entre l’étiquette et la date', () => {
   assert.equal(findDeadline('Date de clôture : 6 décembre 2026')?.slice(0, 10), '2026-12-06');
   assert.equal(findDeadline('Application Deadline: Unspecified. Program starts 12 January 2027'), undefined);
   assert.equal(findDeadline('Date limite: Non spécifié'), undefined);
+  // « Non spécifié » puis des offres similaires datées : on ne prend pas leur date.
+  assert.equal(findDeadline('Date limite: Non spécifié\nOffres similaires\nComptable – Date limite : 15/12/2026'), undefined);
   assert.equal(findDeadline('Assurer les travaux de clôture comptable mensuelle et préparer les rapports financiers.'), undefined);
 });
 
@@ -177,6 +179,11 @@ test('employeur lu sur une ligne à étiquette « Entreprise : … »', () => {
   assert.equal(orgFromLabel('🏢 Entreprise : Non précisée'), undefined);
   assert.equal(orgFromLabel('Entreprise : Recruteur confidentiel'), undefined);
   assert.equal(orgFromLabel('Entreprise : une société de la place'), undefined);
+  assert.equal(orgFromLabel('Entreprise : Structure de la Place (Secteur Privé)'), undefined);
+  assert.equal(orgFromLabel('Entreprise : Agence de Communication (Dakar)'), undefined);
+  assert.equal(orgFromLabel('Entreprise : Entreprise de la place (BTP / Construction)'), undefined);
+  assert.equal(orgFromLabel('Entreprise : Deloitte Sénégal (#TeamDeloitte)'), 'Deloitte Sénégal');
+  assert.equal(orgFromLabel('Entreprise : Cabinet ITM SARL'), 'Cabinet ITM SARL');
   // Étiquette au milieu d'une phrase : ce n'est pas un champ.
   assert.equal(orgFromLabel('Hébergement pris en charge par l’entreprise : départ immédiat'), undefined);
 });

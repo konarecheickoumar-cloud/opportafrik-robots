@@ -16,12 +16,12 @@ export const webUrl = (v?: unknown): string | undefined =>
 // ---------------------------------------------------------------------
 const VAGUE_ORG = /^(une?|des|nous|on|il|elle|cette|notre|votre|cabinet|entreprise|societe|structure|organisation|ong|client|importante?|grande?|groupe|projet|recrutement|avis|offre|urgent)\b/;
 // Faux employeurs : annonces anonymes ou champ vide rempli par le site.
-const NOT_AN_ORG = /^(une? (entreprise|societe|structure|organisation|ong|client|cabinet|particulier|institution|etablissement|banque|ecole|agence|groupe|employeur)\b|recruteur confidentiel|confidenti|anonyme|non (precise|specifie|communique|renseigne|mentionne|disponible)|n\/?a$|nd$|inconnu|divers|aucun|notre client|client confidentiel|entreprise divers|plusieurs (entreprises|employeurs))/;
+const NOT_AN_ORG = /^(une? (entreprise|societe|structure|organisation|ong|client|cabinet|particulier|institution|etablissement|banque|ecole|agence|groupe|employeur)\b|recruteur confidentiel|confidenti|anonyme|non (precise|specifie|communique|renseigne|mentionne|disponible)|n\/?a$|nd$|inconnu|divers|aucun|notre client|client confidentiel|entreprise divers|plusieurs (entreprises|employeurs))|\bde la place\b|^(agence|entreprise|societe|structure|cabinet|groupe scolaire|etablissement|ecole)( (de|d'|du))? ?(communication|btp|construction|marketing|securite|gardiennage|nettoyage|transport|logistique|informatique|recrutement|conseil|formation|commerce|distribution|privee?|scolaire|miniere|petroliere|industrielle)\b/;
 
 // Nom d'employeur acceptable : commence par une majuscule ou un chiffre, n'est pas
 // une formule anonyme (« Une entreprise », « Recruteur confidentiel », « Non précisé »).
 export function cleanOrg(raw?: string, strict = true): string | undefined {
-  const org = raw?.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').replace(/^[«"'\s•*–-]+|[»"'\s,.;:–-]+$/g, '').trim();
+  const org = raw?.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu, '').replace(/\s*\(#[^)]*\)/g, '').replace(/\s+/g, ' ').replace(/^[«"'\s•*–-]+|[»"'\s,.;:–-]+$/g, '').trim();
   if (!org || org.length < 2 || org.length > 100 || (strict && !/^[\p{Lu}\d]/u.test(org)) || NOT_AN_ORG.test(norm(org))) return undefined;
   return org;
 }
@@ -93,9 +93,11 @@ export function parseDate(raw: string): string | undefined {
 export function findDeadline(text = ''): string | undefined {
   const t = norm(text);
   const re = /(date limite|date de cloture|cloture|au plus tard|avant le|deadline|closing date|closes|date de fin|date d.expiration|expiration|expire le|postulez plus tard|date butoir|delai de (?:depot|soumission|candidature|reception))([^0-9]{0,45}?)(\d.{0,40})/g;
+  // « Date limite : non précisée » : on s'arrête là, les dates plus bas sont souvent
+  // celles d'autres offres (« offres similaires »).
+  const none = t.search(/(date limite|deadline|date de cloture|closing date)[^0-9a-z]{0,5}(non (precise|specifie|communique)|unspecified|not specified|rolling|ouverte? en continu)/);
   for (const m of t.matchAll(re)) {
-    // « Date limite : non précisée » / « Deadline: unspecified » : pas de date.
-    if (/non (precise|specifie|communique)|unspecified|not specified|ouvert|rolling/.test(m[2])) continue;
+    if (none >= 0 && none <= m.index!) return undefined;
     const d = parseDate(m[3]);
     if (d) return d;
   }

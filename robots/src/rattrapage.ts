@@ -19,6 +19,9 @@ const JOB = new Set(['emploi', 'stage', 'ong-international', 'volontariat']);
 // Sites où l'employeur est volontairement caché (« Une entreprise », « Recruteur
 // confidentiel ») et la date déjà lue : inutile de rouvrir leurs pages pour l'employeur.
 const ANONYMOUS_SITES = new Set(['senjob.com', 'educarriere.ci']);
+// --verifier=afriqueemplois.com : relit aussi les offres de ce site qui ONT une date
+// limite, et la corrige si la relecture (règles actuelles) en trouve une autre ou aucune.
+const verify = process.argv.find((a) => a.startsWith('--verifier='))?.slice('--verifier='.length);
 const BUDGET_MS = Number(process.env.RATTRAPAGE_BUDGET_MS ?? 40 * 60_000);
 
 type Row = {
@@ -71,7 +74,7 @@ async function main() {
   const sources = new Map((srcData as Src[]).map((s) => [s.id!, s]));
 
   // Offres à compléter, groupées par site (un site après l'autre, plusieurs sites en même temps).
-  const bySite = new Map<string, Array<{ row: Row; url: string; src: Src; needOrg: boolean; needDl: boolean }>>();
+  const bySite = new Map<string, Array<{ row: Row; url: string; src: Src; needOrg: boolean; needDl: boolean; check: boolean }>>();
   for (const row of rows) {
     const link = row.opportunity_links.find((l) => l.source_id != null);
     const src = link ? sources.get(link.source_id!) : undefined;
@@ -79,16 +82,17 @@ async function main() {
     const site = siteOf(new URL(link.url).host);
     const needOrg = JOB.has(row.category) && !row.organization_name?.trim() && !ANONYMOUS_SITES.has(site);
     const needDl = !row.deadline_at;
-    if (!needOrg && !needDl) continue;
+    const check = !!verify && site === verify && !!row.deadline_at;
+    if (!needOrg && !needDl && !check) continue;
     const list = bySite.get(site) ?? [];
-    list.push({ row, url: link.url, src, needOrg, needDl });
+    list.push({ row, url: link.url, src, needOrg, needDl, check });
     bySite.set(site, list);
   }
   const todo = [...bySite.values()].reduce((n, l) => n + l.length, 0);
   console.log(`${rows.length} offres visibles, ${todo} à relire sur ${bySite.size} sites${dryRun ? ' (mode essai : rien ne sera écrit)' : ''}.`);
 
   const started = Date.now();
-  const stats = new Map<string, { read: number; org: number; dl: number; expired: number; failed: number }>();
+  const stats = new Map<string, { read: number; org: number; dl: number; expired: number; failed: number; fixed?: number }>();
   const orgIds = new Map<string, number>();
   const orgId = async (name: string): Promise<number | null> => {
     const key = norm(name);
@@ -103,8 +107,8 @@ async function main() {
     return id ?? null;
   };
 
-  const work = async (site: string, list: Array<{ row: Row; url: string; src: Src; needOrg: boolean; needDl: boolean }>) => {
-    for (const { row, url, src, needOrg, needDl } of list) {
+  const work = async (site: string, list: Array<{ row: Row; url: string; src: Src; needOrg: boolean; needDl: boolean; check: boolean }>) => {
+    for (const { row, url, src, needOrg, needDl, check } of list) {
       if (Date.now() - started > BUDGET_MS) return;
       const st = stats.get(src.name) ?? { read: 0, org: 0, dl: 0, expired: 0, failed: 0 };
       stats.set(src.name, st);
@@ -124,15 +128,23 @@ async function main() {
       if (needDl && ready.deadline_at) {
         // Garde-fou : une date limite antérieure à la publication est une erreur de lecture.
         const pub = Date.parse(row.published_at ?? row.created_at);
-        if (Date.parse(ready.deadline_at) >= pub - 2 * 864e5) patch.deadline_at = ready.deadline_at;
+        // Une date à plus de 6 mois de la publication est presque toujours une coquille.
+        const dl = Date.parse(ready.deadline_at);
+        if (dl >= pub - 2 * 864e5 && dl <= pub + 183 * 864e5) patch.deadline_at = ready.deadline_at;
+      }
+      if (check && (ready.deadline_at ?? null)?.slice(0, 10) !== row.deadline_at!.slice(0, 10)) {
+        // Date lue autrefois dans une autre annonce de la page : on la retire (ou la remplace).
+        patch.deadline_at = ready.deadline_at ?? null;
+        st.fixed = (st.fixed ?? 0) + 1;
+        console.log(`  ~ ${row.title.slice(0, 70)} | date limite ${row.deadline_at!.slice(0, 10)} → ${ready.deadline_at?.slice(0, 10) ?? 'aucune'}`);
       }
       if (!Object.keys(patch).length) continue;
       const org = (patch.organization_name as string | undefined) ?? row.organization_name ?? undefined;
-      const deadline = (patch.deadline_at as string | undefined) ?? row.deadline_at ?? undefined;
+      const deadline = 'deadline_at' in patch ? (patch.deadline_at as string | null) ?? undefined : row.deadline_at ?? undefined;
       patch.summary = summarize({ title: row.title, organization_name: org, city: row.city ?? undefined, category: row.category, contract_type: row.contract_type, deadline_at: deadline, is_remote: row.is_remote, language: row.language });
       patch.updated_at = new Date().toISOString();
       if (patch.organization_name) st.org++;
-      if (patch.deadline_at) { st.dl++; if (Date.parse(patch.deadline_at as string) < Date.now()) st.expired++; }
+      if (patch.deadline_at && !check) { st.dl++; if (Date.parse(patch.deadline_at as string) < Date.now()) st.expired++; }
       console.log(`  + ${row.title.slice(0, 70)}${patch.organization_name ? ` | employeur : ${patch.organization_name}` : ''}${patch.deadline_at ? ` | date limite : ${(patch.deadline_at as string).slice(0, 10)}` : ''}`);
       if (dryRun) continue;
       if (patch.organization_name) patch.organization_id = await orgId(patch.organization_name as string);
@@ -148,7 +160,7 @@ async function main() {
   console.log('\nBILAN PAR SOURCE (relues | employeurs ajoutés | dates ajoutées dont déjà passées | échecs)');
   let o = 0, d = 0, x = 0;
   for (const [name, s] of [...stats].sort((a, b) => (b[1].org + b[1].dl) - (a[1].org + a[1].dl))) {
-    console.log(`- ${name} : ${s.read} | ${s.org} | ${s.dl} dont ${s.expired} | ${s.failed}`);
+    console.log(`- ${name} : ${s.read} | ${s.org} | ${s.dl} dont ${s.expired} | ${s.failed}${s.fixed ? ` | ${s.fixed} dates corrigées` : ''}`);
     o += s.org; d += s.dl; x += s.expired;
   }
   console.log(`\nTOTAL : ${o} employeurs ajoutés, ${d} dates limites ajoutées (dont ${x} déjà passées : ces offres expirées quittent le site).`);
