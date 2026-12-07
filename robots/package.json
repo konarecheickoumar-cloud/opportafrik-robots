@@ -11,7 +11,9 @@
     "indexnow": "tsx src/indexnow.ts",
     "push": "tsx src/push.ts",
     "liens": "tsx src/liens.ts",
-    "google": "tsx src/google-indexing.ts"
+    "google": "tsx src/google-indexing.ts",
+    "qualite": "tsx src/qualite.ts",
+    "rattrapage": "tsx src/rattrapage.ts"
   },
   "engines": {
     "node": ">=20"

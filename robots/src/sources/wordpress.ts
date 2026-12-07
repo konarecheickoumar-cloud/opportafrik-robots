@@ -45,7 +45,10 @@ const decode = (s = ''): string =>
     .replace(/&([a-zA-Z]+);/g, (m, name: string) => NAMED[name] ?? NAMED[name.toLowerCase()] ?? m)
     .replace(/&amp;/g, '&');
 
-const stripHtml = (s = ''): string => decode(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+// Texte sans balises, une ligne par paragraphe (sert à lire « Entreprise : … »).
+export const stripHtml = (s = ''): string =>
+  decode(s.replace(/<br\s*\/?>|<\/(p|li|h[1-6]|div|tr|dd|dt|blockquote)>/gi, '\n').replace(/<[^>]+>/g, ' '))
+    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
 
 // « Sur site », « À distance », « Mali »… ne sont pas des villes.
 const NON_CITY = /^(sur site|on[-\s]?site|à distance|a distance|remote|t[ée]l[ée]travail|mali|n\/a|-)?$/i;
@@ -89,7 +92,7 @@ export function parseWpPosts(data: unknown): FoundOffer[] {
       url: link,
       title,
       published_at: p.date_gmt ? `${p.date_gmt}Z` : undefined,
-      text: stripHtml(`${p.content?.rendered ?? ''} ${p.excerpt?.rendered ?? ''}`),
+      text: stripHtml(`${p.content?.rendered ?? ''}\n${p.excerpt?.rendered ?? ''}`),
     });
   }
   return offers;

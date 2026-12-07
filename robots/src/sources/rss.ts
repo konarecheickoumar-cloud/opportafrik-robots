@@ -6,6 +6,7 @@ import { parseDate } from '../enrich.ts';
 import { countryAtSlugEnd } from '../countries.ts';
 import type { Collector, FoundOffer } from '../types.ts';
 import { RULES } from './webpage.ts';
+import { stripHtml } from './wordpress.ts';
 
 // Flux RSS ou Atom : la méthode la plus simple et la plus légère pour les sites.
 export const rss: Collector = async (source, ctx) => {
@@ -26,7 +27,7 @@ export const rss: Collector = async (source, ctx) => {
       // cheerio décode les entités HTML du titre (&#8217; → ’).
       title: cheerio.load(String(i.title?.['#text'] ?? i.title ?? '')).text().trim().replace(rule?.titlePrefix ?? /^$/, '').trim(),
       published_at: parseDate(String(i.pubDate ?? i.published ?? i.updated ?? '')),
-      text: cheerio.load(String(i['content:encoded'] ?? i.description ?? i.summary ?? i.content ?? '')).text(),
+      text: stripHtml(String(i['content:encoded'] ?? i.description ?? i.summary ?? i.content ?? '')),
     })).filter((o) => o.url && o.title);
     offers.push(...batch);
     if (batch.length === 0 || batch.every((o) => ctx.isKnown(o.url))) break;

@@ -15,13 +15,50 @@ export const webUrl = (v?: unknown): string | undefined =>
 // On garde le nom avant « recrute » s'il ressemble à un nom (pas « Une ONG »).
 // ---------------------------------------------------------------------
 const VAGUE_ORG = /^(une?|des|nous|on|il|elle|cette|notre|votre|cabinet|entreprise|societe|structure|organisation|ong|client|importante?|grande?|groupe|projet|recrutement|avis|offre|urgent)\b/;
+// Faux employeurs : annonces anonymes ou champ vide rempli par le site.
+const NOT_AN_ORG = /^(une? (entreprise|societe|structure|organisation|ong|client|cabinet|particulier|institution|etablissement|banque|ecole|agence|groupe|employeur)\b|recruteur confidentiel|confidenti|anonyme|non (precise|specifie|communique|renseigne|mentionne|disponible)|n\/?a$|nd$|inconnu|divers|aucun|notre client|client confidentiel|entreprise divers|plusieurs (entreprises|employeurs))|\bde la place\b|^(groupe scolaire|agence|entreprise|societe|structure|cabinet|etablissement|ecole|groupe|ong)$|^(agence|entreprise|societe|structure|cabinet|groupe scolaire|etablissement|ecole)( (de|d'|du))? ?(communication|btp|construction|marketing|securite|gardiennage|nettoyage|transport|logistique|informatique|recrutement|conseil|formation|commerce|distribution|privee?|scolaire|miniere|petroliere|industrielle)\b/;
+
+// Nom d'employeur acceptable : commence par une majuscule ou un chiffre, n'est pas
+// une formule anonyme (« Une entreprise », « Recruteur confidentiel », « Non précisé »).
+export function cleanOrg(raw?: string, strict = true): string | undefined {
+  const org = raw?.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu, '').replace(/\s*\(#[^)]*\)/g, '').replace(/\s+/g, ' ').replace(/^[«"'\s•*–-]+|[»"'\s,.;:–-]+$/g, '').trim();
+  if (!org || org.length < 2 || org.length > 100 || (strict && !/^[\p{Lu}\d]/u.test(org)) || NOT_AN_ORG.test(norm(org))) return undefined;
+  return org;
+}
+
+// Article ou « ONG » devant un vrai nom : « La BAD », « ONG PATH » → « BAD », « PATH ».
+// (On ne retire pas « Société », « Banque »… : « Société Générale » est un nom.)
+const ORG_PREFIX = /^(?:(?:l['’]\s*|la\s+|le\s+)?ong(?:\s+internationale)?\s+|l['’]\s*|la\s+|le\s+|les\s+)(?=[\p{Lu}\d])/iu;
+
 export function orgFromTitle(title: string): string | undefined {
   // « Recrutement Air Sénégal : Instructeurs… » (Concoursn) : l'employeur suit « Recrutement ».
+  // « ARPT – Avis de recrutement d'un analyste » : l'employeur précède « Avis de recrutement ».
   const m = title.match(/^(?:[^:]{0,40}:\s*)?(.{2,60}?)\s+(?:recrute(?:nt)?|is hiring|is recruiting|recruits)\b/i)
-    ?? title.match(/^recrutement\s+(?:chez\s+|de\s+(?:la\s+|l['’]\s*)?|du\s+|des\s+|d['’]\s*)?(.{2,60}?)\s*:\s*\S/i);
-  const org = m?.[1].replace(/^[«"'\s]+|[»"'\s,:–-]+$/g, '').trim();
-  if (!org || org.split(/\s+/).length > 6 || VAGUE_ORG.test(norm(org)) || /\d{3,}/.test(org)) return undefined;
-  return org;
+    ?? title.match(/^recrutement\s+(?:chez\s+|de\s+(?:la\s+|l['’]\s*)?|du\s+|des\s+|d['’]\s*)?(.{2,60}?)\s*:\s*\S/i)
+    ?? title.match(/^([\p{Lu}\d][^–—:]{1,40}?)\s+[–—-]\s+(?:avis de recrutement|recrutement|offre d.emploi|appel à candidatures?)\b/iu);
+  let org = m?.[1].replace(/^[«"'\s]+|[»"'\s,:–-]+$/g, '').trim();
+  if (org) org = org.replace(ORG_PREFIX, '').trim();
+  if (!org || org.split(/\s+/).length > 6 || /\d{3,}/.test(org)) return undefined;
+  // « Une ONG recrute », « Cabinet recrute » : vague. Mais « Société Générale »,
+  // « Groupe Saba » : le mot générique est suivi d'un nom propre.
+  const next = org.split(/\s+/)[1];
+  const named = !!next && /^[\p{Lu}\d]/u.test(next) && !/^(de|du|des|d|la|le|les|et)$/.test(norm(next).replace(/['’].*/, ''));
+  if (VAGUE_ORG.test(norm(org)) && !named) return undefined;
+  return cleanOrg(org);
+}
+
+// Employeur écrit en toutes lettres dans l'annonce, sur une ligne à étiquette :
+// « Entreprise : Fekola SA », « Organisation : UNESCO », « Organization: Triangle GH »,
+// « Entreprise / Employeur : Senegal Academy ». Le texte doit garder ses retours à
+// la ligne (une ligne = un champ). On ne lit que le début de l'annonce.
+const ORG_LABEL = /^[^\p{L}\d]{0,6}(?:nom de l['’]entreprise|entreprise\s*\/\s*employeur|entreprise|employeur|employer|organisation|organization|organisme(?: recruteur)?|recruteur|structure recruteuse|soci[ée]t[ée]|company|hiring organi[sz]ation)\s*:\s*(.+)$/imu;
+export function orgFromLabel(text = ''): string | undefined {
+  const m = text.slice(0, 4000).match(ORG_LABEL);
+  if (!m) return undefined;
+  // « Topwork Sénégal (pour le compte d'une filiale) » : seul le nom compte.
+  // « DREAM JOB EXPRESSLieu : Abidjan » (champs collés) : on coupe au champ suivant.
+  const value = m[1].split(/\s+[|📍]\s*|\s+\(pour le compte|\s{2,}|\s*(?:Lieu|Localisation|Ville|Pays|Type de contrat|Contrat|Date limite|Poste|Secteur|Adresse)\s*:/u)[0];
+  return cleanOrg(value);
 }
 
 // ---------------------------------------------------------------------
@@ -47,7 +84,7 @@ export function parseDate(raw: string): string | undefined {
   const t = norm(raw);
   let m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (m) return iso(+m[1], +m[2], +m[3]);
-  m = t.match(/(\d{1,2})(?:er)?\s+([a-z]+)\.?\s+(\d{4})/);
+  m = t.match(/(\d{1,2})(?:er)?[\s-]+([a-z]+)\.?[\s-]+(\d{4})/);
   if (m && MONTHS[m[2]]) return iso(+m[3], MONTHS[m[2]], +m[1]);
   m = t.match(/([a-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})/);
   if (m && MONTHS[m[1]]) return iso(+m[3], MONTHS[m[1]], +m[2]);
@@ -56,12 +93,18 @@ export function parseDate(raw: string): string | undefined {
   return undefined;
 }
 
-// Cherche une date limite dans le texte de l'offre.
+// Cherche une date limite dans le texte de l'offre. Entre le mot clé et la date,
+// on accepte quelques mots sans chiffre : « Date limite de candidature : 9 décembre
+// 2026 », « Date limite d'envoi des candidatures : 07/12/2026 », « Closing Date: 06-déc-2026 ».
 export function findDeadline(text = ''): string | undefined {
   const t = norm(text);
-  const re = /(date limite|au plus tard le|au plus tard|avant le|cloture|deadline|closing date|closes|date de fin|date d.expiration|expiration|expire le)[^0-9a-z]{0,20}(.{0,60})/g;
+  const re = /(date limite|date de cloture|cloture|au plus tard|avant le|deadline|closing date|closes|date de fin|date d.expiration|expiration|expire le|postulez plus tard|date butoir|delai de (?:depot|soumission|candidature|reception))([^0-9]{0,45}?)(\d.{0,40})/g;
+  // « Date limite : non précisée » : on s'arrête là, les dates plus bas sont souvent
+  // celles d'autres offres (« offres similaires »).
+  const none = t.search(/(date limite|deadline|date de cloture|closing date)[^0-9a-z]{0,5}(non (precise|specifie|communique)|unspecified|not specified|rolling|ouverte? en continu)/);
   for (const m of t.matchAll(re)) {
-    const d = parseDate(m[2]);
+    if (none >= 0 && none <= m.index!) return undefined;
+    const d = parseDate(m[3]);
     if (d) return d;
   }
   return undefined;
@@ -241,7 +284,9 @@ export function prepare(found: FoundOffer, source: Source): ReadyOffer {
   const text = found.text ?? '';
   const rawTitle = found.title.replace(/\s+/g, ' ').trim();
   // L'employeur est lu dans le titre d'origine, puis le titre est remis en forme.
-  const organization_name = found.organization_name ?? orgFromTitle(rawTitle);
+  // Employeur : donné par la source, sinon écrit en toutes lettres dans l'annonce
+  // (« Entreprise : … »), sinon lu dans le titre (« Sanova recrute… »).
+  const organization_name = cleanOrg(found.organization_name, false) ?? orgFromLabel(text) ?? orgFromTitle(rawTitle);
   const title = tidyTitle(rawTitle, organization_name);
   const country = found.country_code === undefined ? source.country_code : found.country_code;
   const category = found.category ?? guessCategory(title, text, source.default_category);
