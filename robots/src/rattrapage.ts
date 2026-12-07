@@ -92,7 +92,7 @@ async function main() {
   console.log(`${rows.length} offres visibles, ${todo} à relire sur ${bySite.size} sites${dryRun ? ' (mode essai : rien ne sera écrit)' : ''}.`);
 
   const started = Date.now();
-  const stats = new Map<string, { read: number; org: number; dl: number; expired: number; failed: number; fixed?: number }>();
+  const stats = new Map<string, { read: number; org: number; dl: number; expired: number; failed: number; fixed?: number; mismatch?: number }>();
   const orgIds = new Map<string, number>();
   const orgId = async (name: string): Promise<number | null> => {
     const key = norm(name);
@@ -122,6 +122,12 @@ async function main() {
       }
       st.read++;
       if (!found) continue;
+      // Garde-fou : l'annonce a disparu et le site affiche autre chose (liste d'offres,
+      // autre annonce) → les titres ne se ressemblent pas : on ne touche à rien.
+      const words = (t: string) => new Set(norm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 4));
+      const mine = words(row.title), theirs = words(found.title);
+      const common = [...mine].filter((w) => theirs.has(w)).length;
+      if (mine.size && common / mine.size < 0.5) { st.mismatch = (st.mismatch ?? 0) + 1; continue; }
       const ready = prepare(found, src);
       const patch: Record<string, unknown> = {};
       if (needOrg && ready.organization_name) patch.organization_name = ready.organization_name;
@@ -160,7 +166,7 @@ async function main() {
   console.log('\nBILAN PAR SOURCE (relues | employeurs ajoutés | dates ajoutées dont déjà passées | échecs)');
   let o = 0, d = 0, x = 0;
   for (const [name, s] of [...stats].sort((a, b) => (b[1].org + b[1].dl) - (a[1].org + a[1].dl))) {
-    console.log(`- ${name} : ${s.read} | ${s.org} | ${s.dl} dont ${s.expired} | ${s.failed}${s.fixed ? ` | ${s.fixed} dates corrigées` : ''}`);
+    console.log(`- ${name} : ${s.read} | ${s.org} | ${s.dl} dont ${s.expired} | ${s.failed}${s.fixed ? ` | ${s.fixed} dates corrigées` : ''}${s.mismatch ? ` | ${s.mismatch} pages qui ne sont plus l'annonce` : ''}`);
     o += s.org; d += s.dl; x += s.expired;
   }
   console.log(`\nTOTAL : ${o} employeurs ajoutés, ${d} dates limites ajoutées (dont ${x} déjà passées : ces offres expirées quittent le site).`);

@@ -184,6 +184,7 @@ test('employeur lu sur une ligne à étiquette « Entreprise : … »', () => {
   assert.equal(orgFromLabel('Entreprise : Entreprise de la place (BTP / Construction)'), undefined);
   assert.equal(orgFromLabel('Entreprise : Deloitte Sénégal (#TeamDeloitte)'), 'Deloitte Sénégal');
   assert.equal(orgFromLabel('Entreprise : Cabinet ITM SARL'), 'Cabinet ITM SARL');
+  assert.equal(orgFromLabel('Entreprise : DREAM JOB EXPRESSLieu : ABIDJANType de contrat : CDD'), 'DREAM JOB EXPRESS');
   // Étiquette au milieu d'une phrase : ce n'est pas un champ.
   assert.equal(orgFromLabel('Hébergement pris en charge par l’entreprise : départ immédiat'), undefined);
 });
@@ -193,6 +194,9 @@ test('employeur dans le titre : articles et mots génériques retirés', () => {
   assert.equal(orgFromTitle('La BAD recrute un(e) Chargé(e) en chef de programme'), 'BAD');
   assert.equal(orgFromTitle('ARPT – Avis de recrutement d’un Analyste Contrôle de Gestion (H/F)'), 'ARPT');
   assert.equal(orgFromTitle('Une entreprise recrute 20 agents commerciaux'), undefined);
+  assert.equal(orgFromTitle('Société Générale recrute un(e) Assistant Trésorerie (H/F)'), 'Société Générale');
+  assert.equal(orgFromTitle('Recrutement Entreprise BTP : Magasinier de chantier'), undefined);
+  assert.equal(orgFromTitle('La Banque africaine de développement recrute un(e) chargé(e)'), 'Banque africaine de développement');
   assert.equal(orgFromTitle('Entreprise recrute 20 agents commerciaux'), undefined);
 });
 

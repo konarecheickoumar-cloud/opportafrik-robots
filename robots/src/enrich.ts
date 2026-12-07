@@ -26,9 +26,9 @@ export function cleanOrg(raw?: string, strict = true): string | undefined {
   return org;
 }
 
-// Article ou mot générique devant un vrai nom : « La BAD », « ONG PATH »,
-// « Le cabinet Topwork » → « BAD », « PATH », « Topwork ».
-const ORG_PREFIX = /^(?:(?:l['’]\s*|la\s+|le\s+|les\s+)?(?:ong(?:\s+internationale)?|cabinet(?:\s+de\s+recrutement)?|soci[ée]t[ée]|entreprise|banque|structure|organisation)\s+|l['’]\s*|la\s+|le\s+|les\s+)(?=[\p{Lu}\d])/iu;
+// Article ou « ONG » devant un vrai nom : « La BAD », « ONG PATH » → « BAD », « PATH ».
+// (On ne retire pas « Société », « Banque »… : « Société Générale » est un nom.)
+const ORG_PREFIX = /^(?:(?:l['’]\s*|la\s+|le\s+)?ong(?:\s+internationale)?\s+|l['’]\s*|la\s+|le\s+|les\s+)(?=[\p{Lu}\d])/iu;
 
 export function orgFromTitle(title: string): string | undefined {
   // « Recrutement Air Sénégal : Instructeurs… » (Concoursn) : l'employeur suit « Recrutement ».
@@ -38,7 +38,12 @@ export function orgFromTitle(title: string): string | undefined {
     ?? title.match(/^([\p{Lu}\d][^–—:]{1,40}?)\s+[–—-]\s+(?:avis de recrutement|recrutement|offre d.emploi|appel à candidatures?)\b/iu);
   let org = m?.[1].replace(/^[«"'\s]+|[»"'\s,:–-]+$/g, '').trim();
   if (org) org = org.replace(ORG_PREFIX, '').trim();
-  if (!org || org.split(/\s+/).length > 6 || VAGUE_ORG.test(norm(org)) || /\d{3,}/.test(org)) return undefined;
+  if (!org || org.split(/\s+/).length > 6 || /\d{3,}/.test(org)) return undefined;
+  // « Une ONG recrute », « Cabinet recrute » : vague. Mais « Société Générale »,
+  // « Groupe Saba » : le mot générique est suivi d'un nom propre.
+  const next = org.split(/\s+/)[1];
+  const named = !!next && /^[\p{Lu}\d]/u.test(next) && !/^(de|du|des|d|la|le|les|et)$/.test(norm(next).replace(/['’].*/, ''));
+  if (VAGUE_ORG.test(norm(org)) && !named) return undefined;
   return cleanOrg(org);
 }
 
@@ -51,7 +56,8 @@ export function orgFromLabel(text = ''): string | undefined {
   const m = text.slice(0, 4000).match(ORG_LABEL);
   if (!m) return undefined;
   // « Topwork Sénégal (pour le compte d'une filiale) » : seul le nom compte.
-  const value = m[1].split(/\s+[|📍]\s*|\s+\(pour le compte|\s{2,}/u)[0];
+  // « DREAM JOB EXPRESSLieu : Abidjan » (champs collés) : on coupe au champ suivant.
+  const value = m[1].split(/\s+[|📍]\s*|\s+\(pour le compte|\s{2,}|\s*(?:Lieu|Localisation|Ville|Pays|Type de contrat|Contrat|Date limite|Poste|Secteur|Adresse)\s*:/u)[0];
   return cleanOrg(value);
 }
 
