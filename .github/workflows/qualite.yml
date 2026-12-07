@@ -1,13 +1,26 @@
 name: Qualité des offres (employeur, date limite)
 
+# Lancement à la main (onglet Actions) :
+# - mesure combien d'offres visibles n'ont pas d'employeur ou de date limite, par source ;
+# - « rattrapage » : relit les annonces incomplètes et complète seulement ce qui manque.
 on:
-  push:
-    branches: ['claude/project-thread-1fjs0a']
-    paths: ['robots/src/qualite.ts', 'robots/src/rattrapage.ts', '.github/workflows/qualite.yml']
   workflow_dispatch:
+    inputs:
+      rattrapage:
+        description: "Compléter aussi les offres en ligne (sinon : mesure seulement)"
+        type: boolean
+        default: false
+      essai:
+        description: "Rattrapage en mode essai (affiche sans rien écrire)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
+
+concurrency:
+  group: qualite
+  cancel-in-progress: false
 
 jobs:
   mesure:
@@ -19,6 +32,7 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      BOT_CONTACT: ${{ secrets.BOT_CONTACT || 'contact@opportafrik.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,9 +42,9 @@ jobs:
           cache-dependency-path: robots/package-lock.json
       - run: npm ci
       - name: Rattrapage
-        run: npx tsx src/rattrapage.ts
+        if: ${{ inputs.rattrapage }}
         env:
-          BOT_CONTACT: contact@opportafrik.com
-          RATTRAPAGE_SANS: jobrapide.org,afriqueemplois.com
-      - name: Mesure après rattrapage
+          MODE: ${{ inputs.essai && '--essai' || '' }}
+        run: npx tsx src/rattrapage.ts $MODE
+      - name: Mesure
         run: npx tsx src/qualite.ts
