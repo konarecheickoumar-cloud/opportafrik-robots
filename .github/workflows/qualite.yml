@@ -3,7 +3,7 @@ name: Qualité des offres (employeur, date limite)
 on:
   push:
     branches: ['claude/project-thread-1fjs0a']
-    paths: ['robots/src/qualite.ts', 'robots/src/rattrapage.ts', '.github/workflows/qualite.yml', 'robots/sonde-urls.txt']
+    paths: ['robots/src/qualite.ts', 'robots/src/rattrapage.ts', '.github/workflows/qualite.yml']
   workflow_dispatch:
 
 permissions:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   mesure:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 55
     defaults:
       run:
         working-directory: robots
@@ -27,7 +27,8 @@ jobs:
           cache: npm
           cache-dependency-path: robots/package-lock.json
       - run: npm ci
-      - run: npx tsx src/sonde.ts
+      - run: npx tsx src/qualite.ts
+      - name: Rattrapage (mode essai)
+        run: npx tsx src/rattrapage.ts --essai
         env:
-          DELAY_PER_HOST_MS: '2000'
           BOT_CONTACT: contact@opportafrik.com

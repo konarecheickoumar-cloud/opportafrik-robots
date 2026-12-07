@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findDeadline, guessCategory, guessContract, guessPlace, orgFromTitle, parseDate, prepare, suspicion } from './enrich.ts';
+import { findDeadline, guessCategory, guessContract, guessPlace, orgFromLabel, orgFromTitle, parseDate, prepare, suspicion } from './enrich.ts';
 import { offerLinks, parseOfferPage } from './sources/webpage.ts';
 import type { Source } from './types.ts';
 
@@ -156,4 +156,42 @@ test('titres en majuscules remis en forme', async () => {
 test('résumé : le titre « X recrute … » n’est pas répété en entier', () => {
   const r = prepare({ url: 'https://exemple.ml/o/2', title: 'D2C SAS recrute contrôleur qualité (H/F)', organization_name: 'D2C SAS', text: 'Poste basé à Bamako. CDD.' }, mali);
   assert.ok(r.summary.startsWith('D2C SAS recrute pour le poste « Contrôleur qualité (H/F) »'), r.summary);
+});
+
+test('date limite avec quelques mots entre l’étiquette et la date', () => {
+  assert.equal(findDeadline('Date limite de candidature : 9 décembre 2026.')?.slice(0, 10), '2026-12-09');
+  assert.equal(findDeadline("Date limite d’envoi des candidatures : 07/12/2026 à 17h00")?.slice(0, 10), '2026-12-07');
+  assert.equal(findDeadline('Closing Date: 06-déc-2026')?.slice(0, 10), '2026-12-06');
+  assert.equal(findDeadline('⏳ Postulez plus tard : 22 Dec 2026 AVIS DE RECRUTEMENT')?.slice(0, 10), '2026-12-22');
+  assert.equal(findDeadline('Date de clôture : 6 décembre 2026')?.slice(0, 10), '2026-12-06');
+  assert.equal(findDeadline('Application Deadline: Unspecified. Program starts 12 January 2027'), undefined);
+  assert.equal(findDeadline('Date limite: Non spécifié'), undefined);
+  assert.equal(findDeadline('Assurer les travaux de clôture comptable mensuelle et préparer les rapports financiers.'), undefined);
+});
+
+test('employeur lu sur une ligne à étiquette « Entreprise : … »', () => {
+  assert.equal(orgFromLabel('📢 AVIS DE RECRUTEMENT\n🏢 Entreprise : Fekola SA – B2Gold\n📍 Lieu : Kéniéba'), 'Fekola SA – B2Gold');
+  assert.equal(orgFromLabel('Intro\nEntreprise / Employeur : Senegal Academy\nLieu : Saint-Louis'), 'Senegal Academy');
+  assert.equal(orgFromLabel('Organisation : Organisation des Nations Unies pour l’éducation, la science et la culture (UNESCO)'), 'Organisation des Nations Unies pour l’éducation, la science et la culture (UNESCO)');
+  assert.equal(orgFromLabel('Organization: Triangle Génération Humanitaire'), 'Triangle Génération Humanitaire');
+  assert.equal(orgFromLabel('🏢 Entreprise : Non précisée'), undefined);
+  assert.equal(orgFromLabel('Entreprise : Recruteur confidentiel'), undefined);
+  assert.equal(orgFromLabel('Entreprise : une société de la place'), undefined);
+  // Étiquette au milieu d'une phrase : ce n'est pas un champ.
+  assert.equal(orgFromLabel('Hébergement pris en charge par l’entreprise : départ immédiat'), undefined);
+});
+
+test('employeur dans le titre : articles et mots génériques retirés', () => {
+  assert.equal(orgFromTitle('ONG PATH recrute 01 Responsable du programme'), 'PATH');
+  assert.equal(orgFromTitle('La BAD recrute un(e) Chargé(e) en chef de programme'), 'BAD');
+  assert.equal(orgFromTitle('ARPT – Avis de recrutement d’un Analyste Contrôle de Gestion (H/F)'), 'ARPT');
+  assert.equal(orgFromTitle('Une entreprise recrute 20 agents commerciaux'), undefined);
+  assert.equal(orgFromTitle('Entreprise recrute 20 agents commerciaux'), undefined);
+});
+
+test('un employeur anonyme donné par la source est ignoré', () => {
+  const r = prepare({ url: 'https://exemple.ml/o/3', title: 'Agents commerciaux', organization_name: 'une entreprise', text: 'Entreprise : Non précisée' }, mali);
+  assert.equal(r.organization_name, undefined);
+  const r2 = prepare({ url: 'https://exemple.ml/o/4', title: 'Officier de dispatch', organization_name: 'une entreprise', text: 'AVIS\n🏢 Entreprise : Fekola SA – B2Gold\n📍 Lieu : Kayes' }, mali);
+  assert.equal(r2.organization_name, 'Fekola SA – B2Gold');
 });

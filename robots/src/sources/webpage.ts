@@ -171,6 +171,14 @@ const EMPLOYMENT: Record<string, ContractType> = {
 
 const clean = (s?: string) => s?.replace(/\s+/g, ' ').trim() || undefined;
 
+// Texte d'un bloc HTML, une ligne par paragraphe / élément de liste / cellule
+// (pour lire les champs « Entreprise : … » ligne par ligne).
+function linesOf($: cheerio.CheerioAPI, el: cheerio.Cheerio<any>): string {
+  const c = el.clone();
+  c.find('br, p, li, div, h1, h2, h3, h4, h5, h6, tr, td, dd, dt, blockquote').append('\n');
+  return c.text().split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+}
+
 function jobPostingFrom($: cheerio.CheerioAPI): Record<string, any> | undefined {
   for (const el of $('script[type="application/ld+json"]').toArray()) {
     try {
@@ -213,12 +221,14 @@ function readOfferPage(html: string, url: string, rule?: SiteRule): FoundOffer |
   const $ = cheerio.load(html);
   const job = jobPostingFrom($);
   $('script, style, nav, header, footer, noscript, form').remove();
-  const pageText = clean($('main').text() || $('article').text() || $('body').text()) ?? '';
+  const zone = [$('main'), $('article'), $('body')].find((z) => z.length && z.text().trim()) ?? $('body');
+  const pageText = linesOf($, zone.first());
   const countryFromUrl = rule?.countryFromPath ? countryInPath(url) : undefined;
 
   if (job) {
     const place = [job.jobLocation].flat()[0]?.address ?? {};
-    const descText = clean(cheerio.load(String(job.description ?? '')).text()) ?? '';
+    const d$ = cheerio.load(String(job.description ?? '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+    const descText = linesOf(d$, d$('body'));
     const employment = [job.employmentType].flat()[0];
     // Certains sites (UN Vacancies) marquent « VOLUNTEER » des postes du PNUD qui n'en
     // sont pas : on ne croit ce type que si l'annonce parle vraiment de volontariat.
