@@ -196,6 +196,7 @@ test('employeur dans le titre : articles et mots génériques retirés', () => {
   assert.equal(orgFromTitle('Une entreprise recrute 20 agents commerciaux'), undefined);
   assert.equal(orgFromTitle('Société Générale recrute un(e) Assistant Trésorerie (H/F)'), 'Société Générale');
   assert.equal(orgFromTitle('Recrutement Entreprise BTP : Magasinier de chantier'), undefined);
+  assert.equal(orgFromTitle('Recrutement Groupe Scolaire : Intervenant en physique-chimie'), undefined);
   assert.equal(orgFromTitle('La Banque africaine de développement recrute un(e) chargé(e)'), 'Banque africaine de développement');
   assert.equal(orgFromTitle('Entreprise recrute 20 agents commerciaux'), undefined);
 });

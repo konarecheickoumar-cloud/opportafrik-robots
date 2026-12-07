@@ -22,6 +22,8 @@ const ANONYMOUS_SITES = new Set(['senjob.com', 'educarriere.ci']);
 // --verifier=afriqueemplois.com : relit aussi les offres de ce site qui ONT une date
 // limite, et la corrige si la relecture (règles actuelles) en trouve une autre ou aucune.
 const verify = process.argv.find((a) => a.startsWith('--verifier='))?.slice('--verifier='.length);
+// Sites à laisser tranquilles pour ce passage (ex. pare-feu qui limite les lectures).
+const SKIP_SITES = new Set((process.env.RATTRAPAGE_SANS ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 const BUDGET_MS = Number(process.env.RATTRAPAGE_BUDGET_MS ?? 40 * 60_000);
 
 type Row = {
@@ -80,6 +82,7 @@ async function main() {
     const src = link ? sources.get(link.source_id!) : undefined;
     if (!link || !src || !src.is_active) continue; // ajout manuel ou source arrêtée : rien à relire
     const site = siteOf(new URL(link.url).host);
+    if (SKIP_SITES.has(site)) continue;
     const needOrg = JOB.has(row.category) && !row.organization_name?.trim() && !ANONYMOUS_SITES.has(site);
     const needDl = !row.deadline_at;
     const check = !!verify && site === verify && !!row.deadline_at;

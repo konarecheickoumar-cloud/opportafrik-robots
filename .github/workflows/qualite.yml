@@ -27,7 +27,10 @@ jobs:
           cache: npm
           cache-dependency-path: robots/package-lock.json
       - run: npm ci
-      - name: Rattrapage (mode essai)
-        run: npx tsx src/rattrapage.ts --essai --verifier=afriqueemplois.com
+      - name: Rattrapage
+        run: npx tsx src/rattrapage.ts
         env:
           BOT_CONTACT: contact@opportafrik.com
+          RATTRAPAGE_SANS: jobrapide.org,afriqueemplois.com
+      - name: Mesure après rattrapage
+        run: npx tsx src/qualite.ts
