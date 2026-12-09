@@ -596,7 +596,8 @@ function youtubeTextes(data, caption) {
   const p = PREP[data.pays.code] ?? "";
   const d = new Date();
   const jour = `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-  const title = `Ils recrutent ${p} ${DRAPEAU[data.pays.code] ?? ""} Offres du ${jour} #Shorts`.replace(/\s+/g, " ").slice(0, 100);
+  const debut = { urgent: `Ça ferme bientôt ${p} : postule vite`, debutants: `Sans expérience ? Stages ${p}`, semaine: `Les offres de la semaine ${p}`, classement: `Qui recrute le plus ? Offres ${p}` }[data.theme] ?? `Ils recrutent ${p}`;
+  const title = `${debut} ${DRAPEAU[data.pays.code] ?? ""} ${jour} #Shorts`.replace(/\s+/g, " ").slice(0, 100);
   const lien = `https://opportafrik.com/${data.pays.slug}?src=yt`;
   const offres = data.offres.map((o) => `• ${o.organisation ? propreTexte(o.organisation) + " : " : ""}${propreTexte(o.title)}${o.ville ? ` (${propreTexte(o.ville)})` : ""}`).join("\n");
   const description = `${caption.replace(" (lien dans la bio)", "").split("\n\n")[0]}\n\n${offres}\n\n👉 Toutes les offres ${p}, gratuites : ${lien}\n\nEmplois, stages, concours et bourses dans 8 pays : Mali, Côte d'Ivoire, Sénégal, Burkina Faso, Guinée, Niger, Togo, Bénin.\n\n#emploi${TAG[data.pays.code] ?? ""} #recrutement #opportafrik`;

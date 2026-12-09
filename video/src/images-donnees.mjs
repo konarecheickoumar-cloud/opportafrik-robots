@@ -90,7 +90,13 @@ async function image(o, i) {
 // Pays : PAYS si donné, sinon le « pays du jour » (rotation de la base).
 const data = await rpc("tiktok_video_data", { p_zone: process.env.PAYS || null }); // pays + total
 const pays = data.pays.code;
-const depuis = new Date(Date.now() - 10 * 864e5).toISOString(), limite2j = new Date(Date.now() + 2 * 864e5).toISOString();
+// Thème du jour (09/12/2026) : le même modèle Flash info, mais un angle
+// différent selon le jour, pour ne plus publier chaque jour la même vidéo.
+// Dimanche classement des 8 pays, lundi/vendredi recrutements en cours,
+// mardi/samedi débutants, mercredi « ça ferme bientôt », jeudi « cette semaine ».
+const THEMES = ["classement", "recrutements", "debutants", "urgent", "semaine", "recrutements", "debutants"];
+let theme = (process.env.THEME || THEMES[new Date().getUTCDay()]).trim();
+const depuis = new Date(Date.now() - (theme === "urgent" ? 30 : 10) * 864e5).toISOString(), limite2j = new Date(Date.now() + 2 * 864e5).toISOString();
 const q = new URLSearchParams({
   select: "id,title,organization_name,city,category,contract_type,deadline_at,slug,created_at",
   country_code: `eq.${pays}`, status: "eq.publiee", category: "in.(emploi,stage,concours)",
@@ -112,9 +118,27 @@ const note = (o) => (o.deadline_at ? 2 : 0) + (o.city ? 1 : 0) + (o.organization
 const pool = cands.filter((o) => !deja.has(o.id) && o.title.length <= 90).map((o, k) => ({ o, k, n: niveau(o) }))
   .sort((a, b) => note(b.o) - note(a.o) || a.k - b.k);
 const choix = [];
-const prendre = (n) => { const c = pool.find((x) => x.n === n && !choix.includes(x) && !choix.some((y) => y.o.organization_name && y.o.organization_name === x.o.organization_name)); if (c) choix.push(c); };
-prendre("moyen"); prendre("confirme"); prendre("debutant");
-for (const n of ["moyen", "confirme", "haut"]) if (choix.length < 3) prendre(n);
+const libre = (x) => !choix.includes(x) && !choix.some((y) => y.o.organization_name && y.o.organization_name === x.o.organization_name);
+const prendre = (n, f = () => true) => { const c = pool.find((x) => x.n === n && f(x) && libre(x)); if (c) choix.push(c); };
+const jusqua = (x, j) => x.o.deadline_at && new Date(x.o.deadline_at) <= new Date(Date.now() + j * 864e5);
+const nouveau = (x) => new Date(x.o.created_at) > new Date(Date.now() - 7 * 864e5);
+if (theme === "urgent") {
+  // Offres qui ferment dans 2 à 10 jours, la plus proche d'abord.
+  const urg = pool.filter((x) => jusqua(x, 10)).sort((a, b) => new Date(a.o.deadline_at) - new Date(b.o.deadline_at));
+  for (const n of ["moyen", "confirme", "debutant"]) { const c = urg.find((x) => x.n === n && libre(x)); if (c) choix.push(c); }
+  for (const c of urg) if (choix.length < 3 && libre(c)) choix.push(c);
+  if (choix.length < 2) { choix.length = 0; theme = "recrutements"; }
+} else if (theme === "debutants") {
+  prendre("debutant"); prendre("moyen"); prendre("debutant");
+  if (!choix.some((c) => c.n === "debutant")) { choix.length = 0; theme = "recrutements"; }
+} else if (theme === "semaine") {
+  // Employeurs connus (avec nom) publiés ces 7 derniers jours.
+  prendre("moyen", nouveau); prendre("confirme", nouveau); prendre("debutant", nouveau);
+}
+if (!choix.length || theme === "recrutements" || theme === "classement") { choix.length = 0; prendre("moyen"); prendre("confirme"); prendre("debutant"); }
+for (const n of ["moyen", "confirme", "haut", "debutant"]) if (choix.length < 3) prendre(n);
+data.theme = theme;
+console.log(`Thème du jour : ${theme}`);
 console.log("Niveaux choisis : " + choix.map((c) => c.n).join(", "));
 data.offres = choix.map(({ o }) => ({ id: o.id, title: o.title, organisation: o.organization_name?.trim() || null, ville: o.city, categorie: o.category, contrat: o.contract_type, limite: o.deadline_at, slug: o.slug, niveau: niveau(o) }));
 console.log(`${data.pays.nom} : ${data.total} offres ouvertes, ${cands.length} récentes, ${data.offres.length} choisies`);
@@ -146,5 +170,18 @@ for (const c of ["ML", "CI", "SN", "BF", "GN", "NE", "TG", "BJ"]) {
   } catch {}
 }
 console.log("Par pays :", JSON.stringify(data.parPays));
+// Chiffre du thème (vraies données, jamais inventé).
+async function compte(params) {
+  try {
+    const r = await fetch(`${supabaseUrl()}/rest/v1/opportunities?${new URLSearchParams({ select: "id", country_code: `eq.${pays}`, status: "eq.publiee", limit: "1", ...params })}`, { headers: { ...H, Prefer: "count=exact" } });
+    const n = Number((r.headers.get("content-range") || "").split("/")[1]);
+    return r.ok && n > 0 ? n : null;
+  } catch { return null; }
+}
+const dans7j = new Date(Date.now() + 7 * 864e5).toISOString();
+if (theme === "urgent") data.chiffre = await compte({ and: `(deadline_at.gte.${maintenant},deadline_at.lte.${dans7j})` });
+if (theme === "debutants") data.chiffre = await compte({ category: "eq.stage", or: `(deadline_at.is.null,deadline_at.gte.${maintenant})` });
+if (theme === "semaine") data.chiffre = await compte({ created_at: `gt.${new Date(Date.now() - 7 * 864e5).toISOString()}` });
+console.log(`Chiffre du thème : ${data.chiffre ?? "-"}`);
 writeFileSync(join(OUT, "offres.json"), JSON.stringify(data, null, 2));
 console.log(JSON.stringify(data, null, 2));
