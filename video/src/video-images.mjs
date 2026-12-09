@@ -446,8 +446,8 @@ const scenes = [
     const lieu = o.ville ? `, à ${o.ville}` : "";
     const qui = o.organisation ? `${o.organisation} recrute` : ["Première offre", "Nouvelle offre", "Dernière offre"][i];
     return { draw: sceneOffre, S: { o, i, n: offres.length, img: photos[i], logo: logos[i], pays: data.pays },
-      dit: `${ordinal[i]}${o.organisation ? propre(o.organisation) + " recrute" : ["Première offre", "nouvelle offre", "dernière offre"][i]} : ${propre(o.titreNet)}${lieu}.${fin}`,
-      ecrit: `${qui} : ${o.titreNet}${lieu}.${fin}` };
+      dit: `${ordinal[i]}${o.organisation ? propre(o.organisation) + " recrute" : ["Première offre", "nouvelle offre", "dernière offre"][i]} : ${propre(o.titreNet).replace(/[\s!.]+$/, "")}${lieu}.${fin}`,
+      ecrit: `${qui} : ${o.titreNet.replace(/[\s!.]+$/, "")}${lieu}.${fin}` };
   }),
   { draw: sceneReflexe, S: { totalTous },
     dit: `Le bon réflexe : ${SITE}. C'est gratuit.`,
