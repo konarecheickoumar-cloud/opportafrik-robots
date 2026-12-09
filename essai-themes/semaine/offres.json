@@ -1,0 +1,76 @@
+{
+  "pays": {
+    "nom": "Mali",
+    "code": "ML",
+    "slug": "mali"
+  },
+  "total": 346,
+  "offres": [
+    {
+      "id": "4388b834-f047-40d4-a0bc-cfd1edd9c082",
+      "title": "Technicien en fluides médicaux et équipements d’anesthésie-reanimation",
+      "organisation": "GROUPE SABA",
+      "ville": "Bamako",
+      "categorie": "emploi",
+      "contrat": "cdd",
+      "limite": "2026-12-31T23:59:00+00:00",
+      "slug": "technicien-en-fluides-medicaux-et-equipements-d-anesthesie-reanimation-bamako-gr-30acbe",
+      "niveau": "moyen",
+      "resume": "GROUPE SABA recrute pour le poste « Technicien en fluides médicaux et équipements d’anesthésie-reanimation » (télétravail). Il s'agit d'un contrat à durée déterminée (CDD). Les candidatures sont ouvertes jusqu'au 31 décembre 2026.",
+      "logo": null,
+      "photo": {
+        "fichier": "photo-0.jpg",
+        "source": "banque",
+        "banque": "ingenieur-h-1.jpg"
+      }
+    },
+    {
+      "id": "4f120255-8b6b-4327-9861-ce656f925c46",
+      "title": "Un (01) responsable marketing & communication",
+      "organisation": "FERILI Mali",
+      "ville": "Bamako",
+      "categorie": "emploi",
+      "contrat": "cdi",
+      "limite": "2026-12-20T23:59:00+00:00",
+      "slug": "un-01-responsable-marketing-communication-bamako-ferili-mali-a23c5c",
+      "niveau": "confirme",
+      "resume": "FERILI Mali recrute pour le poste « Un (01) responsable marketing & communication » à Bamako. Il s'agit d'un contrat à durée indéterminée (CDI). Les candidatures sont ouvertes jusqu'au 20 décembre 2026.",
+      "logo": null,
+      "photo": {
+        "fichier": "photo-1.jpg",
+        "source": "banque",
+        "banque": "commercial-f-1.jpg"
+      }
+    },
+    {
+      "id": "227ae970-a79a-48f1-bdc0-83e5b73ec5bc",
+      "title": "Matrans Mali SARL recrute 07 stagiaires (H/F)",
+      "organisation": "MATRANS MALI SARL",
+      "ville": null,
+      "categorie": "stage",
+      "contrat": "stage",
+      "limite": "2026-12-15T23:59:00+00:00",
+      "slug": "matrans-mali-sarl-recrute-07-stagiaires-h-f-matrans-mali-sarl-eb04bf",
+      "niveau": "debutant",
+      "resume": "MATRANS MALI SARL recrute pour le poste « 07 stagiaires (H/F) ». Il s'agit d'un stage. Les candidatures sont ouvertes jusqu'au 15 décembre 2026.",
+      "logo": null,
+      "photo": {
+        "fichier": "photo-2.jpg",
+        "source": "banque",
+        "banque": "rh-h-1.jpg"
+      }
+    }
+  ],
+  "theme": "semaine",
+  "parPays": {
+    "ML": 396,
+    "CI": 939,
+    "SN": 828,
+    "BF": 247,
+    "GN": 376,
+    "NE": 138,
+    "TG": 296,
+    "BJ": 244
+  },
+  "chiffre": 112
+}
