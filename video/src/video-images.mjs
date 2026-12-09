@@ -231,7 +231,7 @@ function sousTitres(ctx, mots, t) {
 function sceneFlash(ctx, t, d, S) {
   pilule(ctx, S.titre, 360, 50, C.rose, "#fff", t, 0.05, true);
   glitch(ctx, S.total.toLocaleString("fr-FR").replace(/ | /g, " "), 720, 300, t, 0.1);
-  claque(ctx, "OFFRES OUVERTES", 900, 118, "#fff", t, 0.5);
+  claque(ctx, S.label || "OFFRES OUVERTES", 900, 118, "#fff", t, 0.5);
   pilule(ctx, S.prepMaj, 1040, 56, C.capri, C.navy, t, 0.9);
   if (t > 1.5) { ctx.globalAlpha = clamp((t - 1.5) / 0.3); texteCentre(ctx, "Emplois · Stages · Concours · Bourses", 1200, 44, "#cfe9f7", "Bold"); ctx.globalAlpha = 1; }
 }
@@ -240,12 +240,12 @@ function sceneAccroche(ctx, t, d, S) {
   // étiquette lieu
   const a = easeOut(t / 0.4);
   ctx.globalAlpha = a;
-  ctx.font = font("Black", 40); const lab = `${ville.toUpperCase()} · NOUVELLES OFFRES`; const lw = ctx.measureText(lab).width;
+  ctx.font = font("Black", 40); const lab = `${ville.toUpperCase()} · ${S.etiquette || "NOUVELLES OFFRES"}`; const lw = ctx.measureText(lab).width;
   epingle(ctx, (W - lw) / 2 - 34, 268, 16, C.rose);
   ctx.fillStyle = "#FF5FB4"; ctx.textAlign = "left"; ctx.fillText(lab, (W - lw) / 2, 290);
   ctx.globalAlpha = 1;
-  claque(ctx, "ILS RECRUTENT", 440, 118, "#fff", t, 0.1);
-  claque(ctx, "AUJOURD'HUI", 570, 118, C.rose, t, 0.3);
+  claque(ctx, S.mots?.[0] || "ILS RECRUTENT", 440, 118, "#fff", t, 0.1);
+  claque(ctx, S.mots?.[1] || "AUJOURD'HUI", 570, 118, C.rose, t, 0.3);
   // 3 photos en éventail
   const pos = [[-300, -0.10], [0, 0], [300, 0.10]];
   photos.slice(0, 3).forEach((img, i) => {
@@ -344,6 +344,24 @@ function sceneReflexe(ctx, t, d, S) {
   if (t > 2.3) { ctx.globalAlpha = clamp((t - 2.3) / 0.3); texteCentre(ctx, `${S.totalTous.toLocaleString("fr-FR").replace(/ | /g, " ")} offres dans 8 pays d'Afrique`, 1170, 46, "#fff", "ExtraBold"); ctx.globalAlpha = 1; }
 }
 
+// Classement des 8 pays (dimanche) : barres qui poussent, le pays du jour en rose.
+function sceneClassement(ctx, t, d, S) {
+  pilule(ctx, "QUI RECRUTE LE PLUS ?", 300, 50, C.rose, "#fff", t, 0.05, true);
+  const rows = S.rang, max = rows[0][1], x0 = 90, xb = x0 + 360, wMax = W - xb - 200;
+  rows.forEach(([c, n], i) => {
+    const a = easeOut((t - 0.3 - i * 0.12) / 0.5); if (a <= 0) return;
+    const y = 420 + i * 118, w = Math.max(30, wMax * (n / max) * a), moi = c === S.code;
+    ctx.globalAlpha = clamp(a); ctx.textAlign = "left";
+    ctx.fillStyle = moi ? C.rose : i === 0 ? C.capri : "rgba(255,255,255,0.22)"; rond(ctx, xb, y, w, 84, 20); ctx.fill();
+    ctx.fillStyle = moi ? "#FF8FCB" : "#fff"; ctx.font = font("Black", 38);
+    ctx.fillText(`${i + 1}. ${S.noms[c] ?? c}`, x0, y + 56);
+    ctx.fillStyle = "#fff"; ctx.font = font("Black", 40);
+    ctx.fillText(Math.round(n * a).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " "), xb + w + 18, y + 56);
+    ctx.globalAlpha = 1;
+  });
+  if (t > 1.6) { ctx.globalAlpha = clamp((t - 1.6) / 0.3); texteCentre(ctx, "offres ouvertes en ce moment", 1420, 44, "#cfe9f7", "Bold"); ctx.globalAlpha = 1; }
+}
+
 function sceneFin(ctx, t, d, S) {
   const s = back(t / 0.5);
   ctx.save(); ctx.translate(W / 2, 420); ctx.scale(s, s); ctx.rotate((1 - clamp(s)) * Math.PI / 2);
@@ -361,8 +379,8 @@ function sceneFin(ctx, t, d, S) {
   if (t > 1.5) {
     ctx.globalAlpha = clamp((t - 1.5) / 0.3);
     texteCentre(ctx, "@opportafrik · TikTok · YouTube · Facebook · Instagram", 1290, 34, "#fff", "ExtraBold");
-    texteCentre(ctx, "Envoie cette vidéo à un ami", 1430, 52, "#fff", "ExtraBold");
-    texteCentre(ctx, "qui cherche du travail", 1500, 52, C.capri, "ExtraBold");
+    texteCentre(ctx, "Dis-nous en commentaire", 1430, 52, "#fff", "ExtraBold");
+    texteCentre(ctx, "quel métier tu cherches", 1500, 52, C.capri, "ExtraBold");
     ctx.globalAlpha = 1;
   }
 }
@@ -391,13 +409,37 @@ const totalTous = Object.values(parPays).reduce((a, b) => a + (Number(b) || 0), 
 const TICKER = `●  EN CE MOMENT SUR OPPORTAFRIK  ●  ${nb(totalTous)} offres ouvertes  ●  ` +
   Object.entries(parPays).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${NOMS[c] ?? c} : ${nb(n)}`).join("  ●  ") + "  ";
 const ordinal = ["", "Ensuite, ", "Et enfin, "];
-const scenes = [
-  { draw: sceneFlash, S: { total: data.total, titre: `LES RECRUTEMENTS EN COURS ${prep.toUpperCase()}`, prepMaj: "EN CE MOMENT" },
+// Thème du jour (choisi par images-donnees.mjs) : même modèle, angle différent.
+const ch = data.chiffre ? nb(data.chiffre) : null;
+let THEME = process.env.THEME_FORCE || data.theme || "recrutements";
+if (["urgent", "debutants", "semaine"].includes(THEME) && !ch) THEME = "recrutements";
+const OU = ville === data.pays.nom ? Prep : ville;
+const NOMS_PAYS = { ML: "le Mali", CI: "la Côte d'Ivoire", SN: "le Sénégal", BF: "le Burkina Faso", GN: "la Guinée", NE: "le Niger", TG: "le Togo", BJ: "le Bénin" };
+const rang = Object.entries(parPays).sort((a, b) => b[1] - a[1]);
+if (THEME === "classement" && rang.length < 3) THEME = "recrutements";
+const T = {
+  recrutements: { titre: `LES RECRUTEMENTS EN COURS ${prep.toUpperCase()}`, total: data.total, label: "OFFRES OUVERTES", sous: "EN CE MOMENT",
     dit: `Les recrutements en cours ${prep} ! ${nb(data.total)} offres sont ouvertes, en ce moment.`,
-    ecrit: `Les recrutements en cours ${prep} ! ${nb(data.total)} offres sont ouvertes, en ce moment.` },
-  { draw: sceneAccroche, S: { ville, photos, n: offres.length },
-    dit: `${ville === data.pays.nom ? Prep : ville} : regarde vite ces offres qui viennent de tomber !`,
-    ecrit: `${ville === data.pays.nom ? prep.replace(/^au /, "Au ").replace(/^en /, "En ") : ville} : regarde vite ces offres qui viennent de tomber !` },
+    mots: ["ILS RECRUTENT", "AUJOURD'HUI"], etiquette: "NOUVELLES OFFRES", accroche: `${OU} : regarde vite ces offres qui viennent de tomber !` },
+  urgent: { titre: `ÇA FERME BIENTÔT ${prep.toUpperCase()}`, total: data.chiffre, label: "OFFRES FERMENT", sous: "DANS MOINS DE 7 JOURS",
+    dit: `Attention ! ${Prep}, ${ch} offres ferment dans moins de sept jours.`,
+    mots: ["DERNIERS", "JOURS"], etiquette: "POSTULE VITE", accroche: `${OU} : ne rate pas ces offres, la date limite approche !` },
+  debutants: { titre: `SANS EXPÉRIENCE ? ${prep.toUpperCase()}`, total: data.chiffre, label: "STAGES OUVERTS", sous: "POUR BIEN DÉBUTER",
+    dit: `Pas encore d'expérience ? ${Prep}, ${ch} stages sont ouverts en ce moment.`,
+    mots: ["POUR", "DÉBUTER"], etiquette: "STAGES ET PREMIERS POSTES", accroche: `${OU} : voici des offres pour commencer ta carrière !` },
+  semaine: { titre: `CETTE SEMAINE ${prep.toUpperCase()}`, total: data.chiffre, label: "NOUVELLES OFFRES", sous: "EN 7 JOURS",
+    dit: `Cette semaine ${prep}, ${ch} nouvelles offres sont tombées !`,
+    mots: ["LE TOP DE", "LA SEMAINE"], etiquette: "CETTE SEMAINE", accroche: `${OU} : voici les offres à ne pas rater cette semaine !` },
+  classement: { mots: ["ET CHEZ TOI ?", "ILS RECRUTENT"], etiquette: "NOUVELLES OFFRES",
+    dit: rang.length >= 3 ? `Quel pays recrute le plus en ce moment ? Numéro un : ${NOMS_PAYS[rang[0][0]]}, avec ${nb(rang[0][1])} offres. Deuxième : ${NOMS_PAYS[rang[1][0]]}, ${nb(rang[1][1])}. Troisième : ${NOMS_PAYS[rang[2][0]]}, ${nb(rang[2][1])}.` : "",
+    accroche: `Et ${prep} ? Regarde ces offres qui viennent de tomber !` },
+}[THEME];
+const scenes = [
+  THEME === "classement"
+    ? { draw: sceneClassement, S: { rang, code: data.pays.code, noms: NOMS }, dit: T.dit, ecrit: T.dit }
+    : { draw: sceneFlash, S: { total: Number(T.total), titre: T.titre, label: T.label, prepMaj: T.sous }, dit: T.dit, ecrit: T.dit },
+  { draw: sceneAccroche, S: { ville, photos, n: offres.length, mots: T.mots, etiquette: T.etiquette },
+    dit: T.accroche, ecrit: T.accroche },
   ...offres.map((o, i) => {
     const j = jours(o);
     const fin = j && j >= 1 && j <= 10 ? (j === 1 ? " Attention, il ne reste qu'un jour !" : ` Il reste ${j} jours pour postuler.`) : " Postule vite.";
@@ -411,8 +453,8 @@ const scenes = [
     dit: `Le bon réflexe : ${SITE}. C'est gratuit.`,
     ecrit: `Le bon réflexe : opportafrik.com. C'est gratuit.` },
   { draw: sceneFin, S: { icone },
-    dit: `Abonne-toi, et envoie cette vidéo à un ami qui cherche du travail.`,
-    ecrit: `Abonne-toi, et envoie cette vidéo à un ami qui cherche du travail.` },
+    dit: `Abonne-toi, et dis-nous en commentaire quel métier tu cherches.`,
+    ecrit: `Abonne-toi, et dis-nous en commentaire quel métier tu cherches.` },
 ];
 
 // Voix Piper siwis (celle de la vidéo Flash info)
@@ -489,6 +531,13 @@ for (let f = 0; f < N; f++) {
 }
 ff.stdin.end();
 await new Promise((r) => ff.on("close", r));
-const legende = `📢 Les recrutements en cours ${prep} : ${nb(data.total)} offres ouvertes en ce moment.\n📍 ${ville} : ${offres.length} offres qui viennent de tomber 👇\n${offres.map((o) => `• ${o.titreNet}${o.organisation ? ` (${o.organisation})` : ""}`).join("\n")}\n\n+${data.total} offres ouvertes ${prep}, gratuites, sur opportafrik.com (lien dans la bio). Envoie à un ami qui cherche 📲\n\n#emploi${data.pays.slug?.replace(/-/g, "") ?? ""} #${data.pays.slug?.replace(/-/g, "") ?? "afrique"}tiktok #recrutement${ville !== data.pays.nom ? ` #${ville.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}` : ""} #opportafrik`;
+const ACCROCHE_LEGENDE = {
+  recrutements: `📢 Les recrutements en cours ${prep} : ${nb(data.total)} offres ouvertes en ce moment.`,
+  urgent: `⏰ ${Prep}, ${ch} offres ferment dans moins de 7 jours. Ne rate pas celles-ci :`,
+  debutants: `🧑‍🎓 Pas encore d'expérience ? ${Prep}, ${ch} stages sont ouverts en ce moment.`,
+  semaine: `🗓️ Cette semaine ${prep} : ${ch} nouvelles offres. À ne pas rater :`,
+  classement: `🏆 Le pays qui recrute le plus en ce moment : ${NOMS[rang[0]?.[0]] ?? ""} (${nb(rang[0]?.[1] ?? 0)} offres). Et ${prep} ?`,
+}[THEME];
+const legende = `${ACCROCHE_LEGENDE}\n📍 ${ville} : ${offres.length} offres 👇\n${offres.map((o) => `• ${o.titreNet}${o.organisation ? ` (${o.organisation})` : ""}`).join("\n")}\n\n+${data.total} offres ouvertes ${prep}, gratuites, sur opportafrik.com (lien dans la bio).\n💬 Tu cherches quel métier ? Dis-le en commentaire\n\n#emploi${data.pays.slug?.replace(/-/g, "") ?? ""} #${data.pays.slug?.replace(/-/g, "") ?? "afrique"}tiktok #recrutement${ville !== data.pays.nom ? ` #${ville.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}` : ""} #opportafrik`;
 writeFileSync(SORTIE.replace(/\.mp4$/, "-legende.txt"), legende);
 console.log(`\nVidéo prête : ${SORTIE}\n\n${legende}`);

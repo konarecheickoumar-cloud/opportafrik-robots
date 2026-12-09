@@ -1,0 +1,26 @@
+name: Essai thèmes vidéo du jour (temporaire)
+on:
+  push:
+    branches: [claude/project-thread-c87ukm]
+    paths: [essai-themes/lancer.txt]
+permissions:
+  contents: write
+jobs:
+  donnees:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: video } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: video/package-lock.json }
+      - run: npm ci
+      - env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          for t in classement debutants urgent semaine; do
+            THEME=$t PAYS=${{ '' }} node src/images-donnees.mjs ../essai-themes/$t > ../essai-themes/$t.log 2>&1 || echo "échec $t"
+          done
+          cd .. && git config user.name essai && git config user.email essai@users.noreply.github.com
+          git add essai-themes && git commit -qm "essai thèmes [skip ci]" && git pull --rebase -q; git push
