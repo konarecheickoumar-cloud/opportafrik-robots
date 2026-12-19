@@ -1,0 +1,16 @@
+name: diag-admin
+on: { push: { branches: [claude/project-thread-up330m] } }
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for i in 1 2 3; do
+            for p in "/" "/mali" "/admin" "/admin?v=espace" "/admin/login"; do
+              curl -s -o /tmp/b -w "$p %{http_code} %{time_total}s\n" -H "x-oa-direct: 1" -H "accept: text/html" "https://www.opportafrik.com$p"
+              grep -o -E "Error 1[0-9]{3}|exceeded resource limits|<title>[^<]*" /tmp/b | head -2
+            done
+            sleep 5
+          done
+          curl -s -D - -o /tmp/b -H "x-oa-direct: 1" -H "accept: text/html" https://www.opportafrik.com/admin | head -20
+          head -c 2000 /tmp/b
