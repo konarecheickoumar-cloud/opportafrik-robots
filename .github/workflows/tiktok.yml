@@ -82,13 +82,16 @@ jobs:
           if [ -n "$STATUT" ]; then node src/video.mjs --statut "$STATUT"
           elif [ -f "$JOUR/video.mp4" ] && [ "$ESSAI" != "true" ]; then echo "Vidéo spéciale du jour : $JOUR"; node src/envoi-special.mjs "$JOUR"
           else node src/video.mjs ${{ inputs.essai && '--essai' || '' }}; fi
-      - name: Garder la vidéo 7 jours
-        if: always()
+      # Copie de secours seulement si l'envoi a échoué (la vidéo normale est déjà dans /admin).
+      # Gardée 1 jour : le stockage GitHub gratuit est limité à 0,5 Go.
+      - name: Garder la vidéo 1 jour (seulement en cas d'échec)
+        if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: video-tiktok
           path: |
             video/sortie/*.mp4
             video/sortie/legende.txt
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: ignore
